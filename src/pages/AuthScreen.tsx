@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, CheckCircle2, LockKeyhole, Shield } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/auth/AuthContext';
 
 export default function AuthScreen() {
   const [mode, setMode] = useState<'sign-in' | 'sign-up'>('sign-in');
@@ -10,6 +10,7 @@ export default function AuthScreen() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const { signIn, signUp } = useAuth();
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -18,11 +19,11 @@ export default function AuthScreen() {
     setError('');
 
     const result = mode === 'sign-in'
-      ? await supabase.auth.signInWithPassword({ email, password })
-      : await supabase.auth.signUp({ email, password, options: { data: { display_name: name.trim() } } });
+      ? await signIn(email, password)
+      : await signUp(email, password, name.trim());
 
     if (result.error) {
-      setError(result.error.message);
+      setError(result.error);
     } else if (mode === 'sign-up') {
       setMessage('Administrator account created. You can now sign in.');
       setMode('sign-in');

@@ -1,32 +1,68 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
-import { supabase } from '@/lib/supabase';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+
+type AuthUser = Pick<User, 'email' | 'user_metadata'>;
+
+interface AuthResult {
+  error: string | null;
+}
 
 interface AuthContextValue {
-  user: User | null;
+  user: AuthUser | null;
   session: Session | null;
   loading: boolean;
+  signIn: (email: string, password: string) => Promise<AuthResult>;
+  signUp: (email: string, password: string, displayName: string) => Promise<AuthResult>;
   signOut: () => Promise<void>;
 }
 
+interface LocalAccount {
+  email: string;
+  password: string;
+  displayName: string;
+}
+
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+const localAccountKey = 'aisec-local-account';
+const localSessionKey = 'aisec-local-session';
+
+function readLocalAccount(): LocalAccount | null {
+  const stored = localStorage.getItem(localAccountKey);
+  return stored ? JSON.parse(stored) as LocalAccount : null;
+}
+
+function readLocalUser(): AuthUser | null {
+  const stored = localStorage.getItem(localSessionKey);
+  return stored ? JSON.parse(stored) as AuthUser : null;
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let mounted = true;
+    if (!isSupabaseConfigured || !supabase) {
+      setUser(readLocalUser());
+      setLoading(false);
+      return;
+    }
 
+    let mounted = true;
     supabase.auth.getSession().then(({ data }) => {
       if (mounted) {
         setSession(data.session);
+        setUser(data.session?.user ?? null);
         setLoading(false);
       }
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (mounted) setSession(nextSession);
+      if (mounted) {
+        setSession(nextSession);
+        setUser(nextSession?.user ?? null);
+      }
     });
 
     return () => {
@@ -35,11 +71,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const signOut = async () => {
-    await supabase.auth.signOut();
+  const signIn = async (email: string, password: string): Promise<AuthResult> => {
+    if (supabase) {
+      const result = await supabase.auth.signInWithPassword({ email, password });
+      return { error: result.error?.message ?? null };
+    }
+
+    const account = readLocalAccount();
+    if (!account || account.email !== email || account.password !== password) {
+      return { error: 'The email or password is not correct.' };
+    }
+
+    const nextUser: AuthUser = { email: account.email, user_metadata: { display_name: account.displayName } };
+    localStorage.setItem(localSessionKey, JSON.stringify(nextUser));
+    setUser(nextUser);
+    return { error: null };
   };
 
-  return <AuthContext.Provider value={{ user: session?.user ?? null, session, loading, signOut }}>{children}</AuthContext.Provider>;
+  const signUp = async (email: string, password: string, displayName: string): Promise<AuthResult> => {
+    if (supabase) {
+      const result = await supabase.auth.signUp({ email, password, options: { data: { display_name: displayName } } });
+      return { error: result.error?.message ?? null };
+    }
+
+    localStorage.setItem(localAccountKey, JSON.stringify({ email, password, displayName } satisfies LocalAccount));
+    return { error: null };
+  };
+
+  const signOut = async () => {
+    if (supabase) {
+      await supabase.auth.signOut();
+    } else {
+      localStorage.removeItem(localSessionKey);
+      setUser(null);
+    }
+  };
+
+  return <AuthContext.Provider value={{ user, session, loading, signIn, signUp, signOut }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthContextValue {
