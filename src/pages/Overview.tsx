@@ -57,13 +57,13 @@ export default function Overview({ onNavigate }: OverviewProps) {
       {/* Alerts Table */}
       <div className="mt-6">
         <Card
-          title="Recent Security Alerts"
+          title="Recent Endpoint Activity"
           action={
             <div className="flex items-center gap-2">
-              <Button variant="outline">
-                <Filter size={14} /> Filter
+              <Button variant="outline" onClick={() => onNavigate('event-explorer')}>
+                <Filter size={14} /> Filter activity
               </Button>
-              <Button variant="outline">View all alerts</Button>
+              <Button variant="outline" onClick={() => onNavigate('event-explorer')}>View all activity</Button>
             </div>
           }
           bodyClassName="p-0"
@@ -72,9 +72,9 @@ export default function Overview({ onNavigate }: OverviewProps) {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-navy-100 text-left text-xs font-medium text-navy-400">
-                  <th className="px-5 py-3 font-medium">Alert ID</th>
+                  <th className="px-5 py-3 font-medium">Activity ID</th>
                   <th className="px-5 py-3 font-medium">Severity</th>
-                  <th className="px-5 py-3 font-medium">Description</th>
+                  <th className="px-5 py-3 font-medium">Activity</th>
                   <th className="px-5 py-3 font-medium">Endpoint</th>
                   <th className="px-5 py-3 font-medium">Detected</th>
                   <th className="px-5 py-3 font-medium">Status</th>

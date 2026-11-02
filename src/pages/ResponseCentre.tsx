@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   Biohazard, CheckCircle2, Clock3, XCircle, ShieldCheck, Search,
   SlidersHorizontal, FileWarning, FileText, FileCode2, FileBox,
-  Monitor, ChevronRight, ChevronLeft, X, RotateCcw, Trash2,
+  Monitor, ChevronRight, ChevronLeft, X, RotateCcw,
   UserRound, CalendarDays, ShieldAlert,
 } from 'lucide-react';
 import Layout from '@/components/layout/Layout';
@@ -35,7 +35,7 @@ const quarantineRequests: QuarantineRequest[] = [
 ];
 
 const statusStyles = {
-  Quarantined: { icon: ShieldCheck, className: 'bg-violet-100 text-violet-700' },
+  Quarantined: { icon: ShieldCheck, className: 'bg-aisec-100 text-aisec-700' },
   Pending: { icon: Clock3, className: 'bg-amber-100 text-amber-700' },
   Completed: { icon: CheckCircle2, className: 'bg-green-100 text-green-700' },
   Failed: { icon: XCircle, className: 'bg-red-100 text-red-700' },
@@ -92,13 +92,6 @@ export default function ResponseCentre({ onNavigate }: { onNavigate: (page: Page
       setRestoring(false);
       showNotice(`${selected.file} restored successfully`);
     }, 700);
-  };
-
-  const removeSelected = () => {
-    if (!selected) return;
-    setRequests((previous) => previous.filter((request) => request.id !== selected.id));
-    setSelectedId(requests.find((request) => request.id !== selected.id)?.id ?? '');
-    showNotice(`${selected.file} removed from quarantine`);
   };
 
   return (
@@ -192,7 +185,7 @@ export default function ResponseCentre({ onNavigate }: { onNavigate: (page: Page
               <div className="mb-4 flex gap-3 rounded-lg border border-red-200 bg-red-50 px-3 py-3 text-[11px] leading-relaxed text-red-700"><Biohazard size={18} className="mt-0.5 flex-shrink-0" /><span>This file has been quarantined to prevent further spread or execution.</span></div>
               <div className="divide-y divide-navy-50"><DetailRow icon={FileWarning} label="Threat Type" value="Malicious File" /><DetailRow icon={ShieldAlert} label="Detected By" value="AI-SEC Endpoint Protection" /><DetailRow icon={CalendarDays} label="Detected On" value="22 Oct 2025, 09:14 (GMT+7)" /><DetailRow icon={Monitor} label="Endpoint" value={`${selected.endpoint} (${selected.requester})`} /><DetailRow icon={FileText} label="File Path" value={`${selected.path}${selected.file}`} /><DetailRow icon={FileBox} label="File Size" value="2.4 MB" /></div>
               <div className="mt-3 border-t border-navy-100 pt-3"><div className="flex items-center gap-2 text-xs font-semibold text-green-700"><CheckCircle2 size={16} /> Response Action</div><div className="mt-1 pl-6 text-sm font-bold text-green-700">{selected.status === 'Completed' ? 'Restored' : 'Quarantined'}</div><p className="mt-1 pl-6 text-[10px] text-navy-400">File moved to secure quarantine storage.</p></div>
-              <div className="mt-4 space-y-2"><Button className="w-full" onClick={restoreSelected} disabled={restoring}>{restoring ? <><RotateCcw size={14} className="animate-spin" /> Restoring…</> : <><ShieldCheck size={14} /> Release File (if safe)</>}</Button><button onClick={removeSelected} className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-300 px-4 py-2.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50"><Trash2 size={14} /> Remove from Quarantine</button></div>
+              <div className="mt-4"><Button className="w-full" onClick={restoreSelected} disabled={restoring}>{restoring ? <><RotateCcw size={14} className="animate-spin" /> Restoring…</> : <><ShieldCheck size={14} /> Release File (if safe)</>}</Button></div>
             </div>
           </aside>
         )}

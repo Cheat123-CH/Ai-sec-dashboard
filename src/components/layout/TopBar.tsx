@@ -1,4 +1,5 @@
 import { Bell, ChevronDown } from 'lucide-react';
+import { useAuth } from '@/auth/AuthContext';
 
 interface TopBarProps {
   title: string;
@@ -7,6 +8,10 @@ interface TopBarProps {
 }
 
 export default function TopBar({ title, subtitle, showTimeFilter = false }: TopBarProps) {
+  const { user } = useAuth();
+  const displayName = user?.user_metadata.display_name || user?.email?.split('@')[0] || 'Administrator';
+  const initials = displayName.split(/\s+/).map((part: string) => part[0]).join('').slice(0, 2).toUpperCase();
+
   return (
     <header className="flex items-center justify-between border-b border-navy-200 bg-white px-6 py-4">
       <div className="flex flex-col">
@@ -27,8 +32,8 @@ export default function TopBar({ title, subtitle, showTimeFilter = false }: TopB
           </button>
           <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white" />
         </div>
-        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-aisec-600 text-xs font-bold text-white">
-          AR
+        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-aisec-600 text-xs font-bold text-white" title={user?.email ?? 'Administrator'}>
+          {initials}
         </div>
       </div>
     </header>

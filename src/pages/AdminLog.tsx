@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import Layout from '@/components/layout/Layout';
 import type { PageKey } from '@/components/layout/Sidebar';
@@ -29,11 +30,19 @@ const levelVariant = {
 } as const;
 
 export default function AdminLog({ onNavigate }: { onNavigate: (page: PageKey) => void }) {
+  const [query, setQuery] = useState('');
+  const [level, setLevel] = useState('All levels');
+  const filteredEntries = useMemo(() => logEntries.filter((entry) => {
+    const matchesQuery = !query || [entry.id, entry.action, entry.actor, entry.target].some((value) => value.toLowerCase().includes(query.toLowerCase()));
+    const matchesLevel = level === 'All levels' || entry.level === level;
+    return matchesQuery && matchesLevel;
+  }), [query, level]);
+
   return (
     <Layout
       active="admin-log"
       onNavigate={onNavigate}
-      title="Admin Log"
+      title="Audit Log"
       subtitle="Audit trail of administrator and system actions."
       showTimeFilter
     >
@@ -42,12 +51,14 @@ export default function AdminLog({ onNavigate }: { onNavigate: (page: PageKey) =
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-navy-400" />
           <input
             type="text"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
             placeholder="Search audit log…"
             className="w-full rounded-lg border border-navy-200 bg-white py-2 pl-9 pr-3 text-sm text-navy-700 transition-colors placeholder:text-navy-300 focus:border-aisec-400 focus:outline-none focus:ring-2 focus:ring-aisec-100"
           />
         </div>
         <SelectFilter label="All actions" options={['Isolate', 'Enroll', 'Update', 'Disable', 'Upgrade']} />
-        <SelectFilter label="All levels" options={['Info', 'Warning', 'Critical']} />
+        <select value={level} onChange={(event) => setLevel(event.target.value)} className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-700 outline-none focus:border-aisec-400 focus:ring-2 focus:ring-aisec-100"><option>All levels</option><option>Info</option><option>Warning</option><option>Critical</option></select>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-navy-200 bg-white shadow-card">
@@ -64,7 +75,7 @@ export default function AdminLog({ onNavigate }: { onNavigate: (page: PageKey) =
               </tr>
             </thead>
             <tbody>
-              {logEntries.map((entry) => (
+              {filteredEntries.map((entry) => (
                 <tr key={entry.id} className="border-b border-navy-50 transition-colors hover:bg-navy-50/60">
                   <td className="px-4 py-3.5 font-medium text-navy-700">{entry.id}</td>
                   <td className="px-4 py-3.5 text-navy-800">{entry.action}</td>
@@ -82,7 +93,7 @@ export default function AdminLog({ onNavigate }: { onNavigate: (page: PageKey) =
           </table>
         </div>
         <div className="flex items-center justify-between border-t border-navy-100 px-5 py-3">
-          <span className="text-xs text-navy-400">Showing 7 of 42 entries</span>
+          <span className="text-xs text-navy-400">Showing {filteredEntries.length} of {logEntries.length} entries</span>
           <div className="flex items-center gap-2">
             <button className="rounded-md border border-navy-200 px-3 py-1.5 text-xs text-navy-400" disabled>Previous</button>
             <button className="rounded-md bg-aisec-600 px-3 py-1.5 text-xs text-white">1</button>
