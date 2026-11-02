@@ -10,7 +10,6 @@ import Layout from '@/components/layout/Layout';
 import type { PageKey } from '@/components/layout/Sidebar';
 import KpiCard from '@/components/ui/KpiCard';
 import Button from '@/components/ui/Button';
-import Sparkline from '@/components/ui/Sparkline';
 
 interface QuarantineRequest {
   id: string;
@@ -159,12 +158,11 @@ export default function ResponseCentre({ onNavigate }: { onNavigate: (page: Page
 
   return (
     <Layout active="response" onNavigate={onNavigate} title="Quarantine & Restoration" subtitle="Review, restore, and remove detected threats across your endpoints." showTimeFilter>
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-5">
-        <KpiCard label="Total Requests" value={8} subValue="Files / activities detected" icon={<Biohazard size={19} />} accent="red" sparkline={<Sparkline data={[5, 6, 7, 6, 8, 7, 8]} color="#ef4444" />} />
-        <KpiCard label="Completed" value={6} subValue="Resolved by admin" icon={<CheckCircle2 size={19} />} accent="green" sparkline={<Sparkline data={[3, 4, 4, 5, 6, 5, 6]} color="#22c55e" />} />
-        <KpiCard label="Pending" value={1} subValue="Waiting for your action" icon={<Clock3 size={19} />} accent="amber" sparkline={<Sparkline data={[2, 1, 2, 1, 1, 1, 1]} color="#f59e0b" />} />
-        <KpiCard label="Failed" value={1} subValue="Could not be processed" icon={<XCircle size={19} />} accent="red" sparkline={<Sparkline data={[0, 1, 0, 0, 1, 0, 1]} color="#ef4444" />} />
-        <KpiCard label="Quarantined" value={4} subValue="Isolated from your endpoints" icon={<ShieldCheck size={19} />} sparkline={<Sparkline data={[1, 2, 2, 3, 3, 4, 4]} color="#3b82f6" />} />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <KpiCard label="Total Quarantined Files" value={8} icon={<Biohazard size={22} />} accent="red" trend={{ text: '↑ 12%', variant: 'red' }} />
+        <KpiCard label="Pending Restore Requests" value={3} icon={<CheckCircle2 size={22} />} accent="green" trend={{ text: '↑ 0%', variant: 'green' }} />
+        <KpiCard label="Completed Restorations" value={6} icon={<Clock3 size={22} />} accent="default" trend={{ text: '↑ 20%', variant: 'blue' }} />
+        <KpiCard label="Rejected Requests" value={1} icon={<ShieldAlert size={22} />} accent="amber" trend={{ text: '↑ 0%', variant: 'amber' }} />
       </div>
 
       <section className="mt-5 min-w-0 overflow-hidden rounded-xl border border-navy-200 bg-white shadow-card">
