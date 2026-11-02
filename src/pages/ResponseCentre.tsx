@@ -84,6 +84,12 @@ export default function ResponseCentre({ onNavigate }: { onNavigate: (page: Page
     window.setTimeout(() => setNotice(''), 2500);
   };
 
+  const requestRestore = (request: QuarantineRequest) => {
+    setRequests((previous) => previous.map((item) => item.id === request.id ? { ...item, status: 'Pending' } : item));
+    setSelectedId(request.id);
+    showNotice(`${request.file} restore request submitted`);
+  };
+
   const restoreSelected = () => {
     if (!selected) return;
     setRestoring(true);
@@ -162,7 +168,7 @@ export default function ResponseCentre({ onNavigate }: { onNavigate: (page: Page
                       <td className="px-3 py-3.5"><div className={`mb-1 inline-flex rounded-md px-2 py-1 text-[10px] font-semibold ${request.threat === 'PUP' ? 'bg-aisec-100 text-aisec-700' : request.threat === 'C2 Beacon' || request.threat === 'Command Injection' ? 'bg-orange-100 text-orange-700' : 'bg-red-100 text-red-700'}`}>{request.threat}</div><div className="text-[10px] text-navy-400">{request.threatType}</div></td>
                       <td className="whitespace-pre-line px-3 py-3.5 text-[11px] text-navy-500">{request.requestTime}</td>
                       <td className="px-3 py-3.5"><QuarantineStatus status={request.status} /></td>
-                      <td className="px-3 py-3.5"><button type="button" onClick={() => setSelectedId(request.id)} className="whitespace-nowrap rounded-lg border border-aisec-200 px-3 py-1.5 text-[11px] font-semibold text-aisec-600 transition-colors hover:bg-aisec-50 focus:outline-none focus:ring-2 focus:ring-aisec-200">{request.status === 'Pending' ? 'Review' : 'View Details'}</button></td>
+                      <td className="px-3 py-3.5"><button type="button" onClick={() => request.status === 'Quarantined' ? (setSelectedId(request.id), showNotice(`${request.file} is already quarantined`)) : requestRestore(request)} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-[11px] font-semibold transition-colors focus:outline-none focus:ring-2 ${request.status === 'Quarantined' ? 'border-aisec-200 bg-aisec-50 text-aisec-700 hover:bg-aisec-100 focus:ring-aisec-200' : 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 focus:ring-blue-200'}`}>{request.status === 'Quarantined' ? <><ShieldCheck size={13} /> Quarantine</> : <><RotateCcw size={13} /> Request Restore</>}</button></td>
                     </tr>
                   );
                 })}
