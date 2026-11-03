@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   Monitor, Wifi, Wrench, AlertTriangle, HeartPulse,
-  Search, Download, Plus, Eye, MoreVertical,
+  Search, Download, Plus,
 } from 'lucide-react';
 import Layout from '@/components/layout/Layout';
 import type { PageKey } from '@/components/layout/Sidebar';
@@ -11,12 +11,6 @@ import Badge, { healthVariant } from '@/components/ui/Badge';
 import SelectFilter from '@/components/ui/SelectFilter';
 import { endpoints } from '@/data/mockData';
 import { getStoredEndpoints } from '@/data/endpointStorage';
-
-const statusDotColor: Record<string, string> = {
-  Active: 'bg-green-500',
-  Warning: 'bg-amber-500',
-  Critical: 'bg-red-500',
-};
 
 export default function Endpoints({ onNavigate }: { onNavigate: (page: PageKey) => void }) {
   const [endpointRows] = useState(() => [...endpoints, ...getStoredEndpoints()]);
@@ -55,7 +49,6 @@ export default function Endpoints({ onNavigate }: { onNavigate: (page: PageKey) 
         </div>
         <SelectFilter label="All connectivity" options={['Online', 'Offline']} />
         <SelectFilter label="All agent health" options={['Healthy', 'Needs Attention', 'Critical', 'Offline']} />
-        <SelectFilter label="All operating systems" options={['Windows 11 Pro 23H2', 'Windows 10 Pro 22H2']} />
       </div>
 
       {/* Table */}
@@ -67,13 +60,9 @@ export default function Endpoints({ onNavigate }: { onNavigate: (page: PageKey) 
                 <th className="px-4 py-3"><input type="checkbox" className="rounded border-navy-300 text-aisec-600 focus:ring-aisec-400" /></th>
                 <th className="px-4 py-3 font-medium">Hostname</th>
                 <th className="px-4 py-3 font-medium">Endpoint ID</th>
-                <th className="px-4 py-3 font-medium">Operating System</th>
                 <th className="px-4 py-3 font-medium">Agent Ver.</th>
-                <th className="px-4 py-3 font-medium">Status</th>
                 <th className="px-4 py-3 font-medium">Last Heartbeat</th>
                 <th className="px-4 py-3 font-medium">Agent Health</th>
-                <th className="px-4 py-3 font-medium text-center">Open Alerts</th>
-                <th className="px-4 py-3 font-medium text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -85,36 +74,10 @@ export default function Endpoints({ onNavigate }: { onNavigate: (page: PageKey) 
                     <div className="text-xs text-navy-400">{ep.department}</div>
                   </td>
                   <td className="px-4 py-3.5 text-navy-500 font-mono text-xs">{ep.endpointId}</td>
-                  <td className="px-4 py-3.5 text-navy-600">{ep.os}</td>
                   <td className="px-4 py-3.5 text-navy-500">v{ep.agentVersion}</td>
-                  <td className="px-4 py-3.5">
-                    <div className="flex items-center gap-2">
-                      <span className={`h-2 w-2 rounded-full ${statusDotColor[ep.status]}`} />
-                      <span className="text-navy-700">{ep.status}</span>
-                    </div>
-                  </td>
                   <td className="px-4 py-3.5 text-navy-400">{ep.lastHeartbeat}</td>
                   <td className="px-4 py-3.5">
                     <Badge variant={healthVariant(ep.agentHealth)} dot>{ep.agentHealth}</Badge>
-                  </td>
-                  <td className="px-4 py-3.5 text-center">
-                    {ep.openAlerts > 0 ? (
-                      <span className="inline-flex min-w-[20px] items-center justify-center rounded-full bg-red-100 px-1.5 py-0.5 text-xs font-semibold text-red-700">
-                        {ep.openAlerts}
-                      </span>
-                    ) : (
-                      <span className="text-navy-300">—</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <div className="flex items-center justify-end gap-2">
-                      <button className="inline-flex items-center gap-1 text-xs font-medium text-aisec-600 hover:text-aisec-700">
-                        <Eye size={13} /> View details
-                      </button>
-                      <button className="rounded p-1 text-navy-400 transition-colors hover:bg-navy-100 hover:text-navy-600">
-                        <MoreVertical size={15} />
-                      </button>
-                    </div>
                   </td>
                 </tr>
               ))}
