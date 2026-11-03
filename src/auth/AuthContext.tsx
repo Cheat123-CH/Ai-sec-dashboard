@@ -78,11 +78,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const account = readLocalAccount();
-    if (!account || account.email !== email || account.password !== password) {
+    // Demo credentials are only available when the real account service is not configured.
+    const isDemoLogin = email === 'admin' && password === 'password123';
+    if ((!account || account.email !== email || account.password !== password) && !isDemoLogin) {
       return { error: 'The email or password is not correct.' };
     }
 
-    const nextUser: AuthUser = { email: account.email, user_metadata: { display_name: account.displayName } };
+    const nextUser: AuthUser = { email: isDemoLogin ? 'admin' : account?.email ?? email, user_metadata: { display_name: isDemoLogin ? 'Amelia Rahman' : account?.displayName ?? email } };
     localStorage.setItem(localSessionKey, JSON.stringify(nextUser));
     setUser(nextUser);
     return { error: null };

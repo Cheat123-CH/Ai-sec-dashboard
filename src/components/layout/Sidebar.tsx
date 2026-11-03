@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
+import { logout } from '@/pages/LogoutScreen';
 import { useAuth } from '@/auth/AuthContext';
 
 export type PageKey = 'overview' | 'endpoints' | 'enroll-endpoint' | 'response' | 'event-explorer' | 'admin-log' | 'ai-assistant' | 'settings';
@@ -87,7 +88,7 @@ export default function Sidebar({ active, onNavigate }: SidebarProps) {
         {profileOpen && (
           <div className="absolute bottom-[76px] left-3 right-3 rounded-xl border border-navy-200 bg-white p-2 shadow-lg">
             <div className="border-b border-navy-100 px-3 py-2"><p className="truncate text-xs font-medium text-navy-700">{user?.email}</p><p className="mt-0.5 text-[11px] text-navy-400">Administrator session</p></div>
-            <button type="button" onClick={() => { setProfileOpen(false); void signOut(); }} className="mt-1 flex w-full items-center rounded-lg px-3 py-2 text-left text-xs font-semibold text-red-600 transition-colors hover:bg-red-50">Sign out</button>
+            <button type="button" onClick={() => { setProfileOpen(false); logout(); void signOut(); }} className="mt-1 flex w-full items-center rounded-lg px-3 py-2 text-left text-xs font-semibold text-red-600 transition-colors hover:bg-red-50">Sign out</button>
           </div>
         )}
         <button type="button" onClick={() => setProfileOpen((open) => !open)} className="flex w-full items-center gap-3 rounded-lg p-2 transition-colors hover:bg-navy-50">
