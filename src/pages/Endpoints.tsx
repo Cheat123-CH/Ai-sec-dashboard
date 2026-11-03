@@ -57,7 +57,6 @@ export default function Endpoints({ onNavigate }: { onNavigate: (page: PageKey) 
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-navy-100 bg-navy-50/50 text-left text-xs font-medium text-navy-400">
-                <th className="px-4 py-3"><input type="checkbox" className="rounded border-navy-300 text-aisec-600 focus:ring-aisec-400" /></th>
                 <th className="px-4 py-3 font-medium">Hostname</th>
                 <th className="px-4 py-3 font-medium">Endpoint ID</th>
                 <th className="px-4 py-3 font-medium">Agent Ver.</th>
@@ -68,7 +67,6 @@ export default function Endpoints({ onNavigate }: { onNavigate: (page: PageKey) 
             <tbody>
               {endpointRows.map((ep) => (
                 <tr key={ep.id} className="border-b border-navy-50 transition-colors hover:bg-navy-50/60">
-                  <td className="px-4 py-3.5"><input type="checkbox" className="rounded border-navy-300 text-aisec-600 focus:ring-aisec-400" /></td>
                   <td className="px-4 py-3.5">
                     <div className="font-medium text-navy-800">{ep.hostname}</div>
                     <div className="text-xs text-navy-400">{ep.department}</div>
@@ -77,7 +75,7 @@ export default function Endpoints({ onNavigate }: { onNavigate: (page: PageKey) 
                   <td className="px-4 py-3.5 text-navy-500">v{ep.agentVersion}</td>
                   <td className="px-4 py-3.5 text-navy-400">{ep.lastHeartbeat}</td>
                   <td className="px-4 py-3.5">
-                    <Badge variant={healthVariant(ep.agentHealth)} dot>{ep.agentHealth}</Badge>
+                    <Badge variant={healthVariant(ep.agentHealth)} dot className="h-7 w-36 justify-center">{ep.agentHealth}</Badge>
                   </td>
                 </tr>
               ))}

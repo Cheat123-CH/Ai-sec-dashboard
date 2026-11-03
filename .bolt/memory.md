@@ -18,8 +18,9 @@
 - Preserve the existing dashboard aesthetic: white cards, soft blue accents, rounded corners, and Inter-style typography.
 - Overview KPI cards retain their existing values, styling, colors, and icons when labels are updated.
 - Overview KPI labels include “Total Quarantine” and “Restore Requests,” replacing “Offline Endpoints” and “Open Alerts.”
-- The Endpoints page table now omits Operating System, Status, Open Alerts, and Actions columns; remaining endpoint information and existing interactions are preserved.
+- The Endpoints page table omits the selection checkbox, Operating System, Status, Open Alerts, and Actions columns; remaining endpoint information and interactions are preserved.
 - The Endpoints page no longer includes the “All operating systems” filter. Remaining filters are unchanged.
+- Agent Health status badges use a consistent width and height while preserving their existing labels, colors, and status dots.
 - Quarantine table currently shows File/Activity, Endpoint, Request Time, and Action; Detected Threat and Status columns remain omitted.
 - Quarantine and Request Restore action buttons use matching dimensions and remain readable.
 - Selecting a row or review control opens a responsive file detail panel and highlights the selected row.
@@ -36,14 +37,15 @@
 
 - Continue the existing Vite/React implementation rather than converting the page to a separate plain-HTML project.
 - Overview KPI label changes are scoped to terminology only; existing KPI values, styling, colors, and icons remain unchanged.
-- Endpoint cleanup is scoped to removing the four specified columns and the operating-system filter; remaining endpoint details, filters, and interactions stay intact.
+- Endpoint cleanup is scoped to removing the selection checkbox, four specified data/action columns, and the operating-system filter; remaining endpoint details, filters, and interactions stay intact.
+- Agent Health badge sizing is standardized without changing health semantics or visual status coding.
 - Quarantine changes are scoped to table cleanup, equal action sizing, responsive detail drawer, tabs, confirmations, status updates, copy interaction, toast feedback, and focus handling.
 - File details are rendered from item data so each selected row presents row-specific information.
 - Action confirmation updates the relevant status in both the table and detail panel.
 - Responsive behavior includes desktop, tablet, and mobile layouts with protection against horizontal page overflow.
 - Existing sidebar wording, including Audit Log, remains unchanged.
 - Login artwork is embedded directly in the page as SVG to avoid external asset loading while retaining scalable quality.
-- Endpoint changes passed type checking, build verification, and browser diagnostics after restoring the shared filter-control import required by the remaining filters.
+- Endpoint updates, including checkbox removal and Agent Health sizing, passed type checking, build verification, and browser diagnostics.
 - The Overview label update was reported to compile successfully.
 
 ## Open questions & assumptions
