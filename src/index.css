@@ -130,4 +130,41 @@
   @keyframes authFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
   @media (max-width: 899px) { .auth-branding { text-align: center; } .auth-branding > p, .auth-branding > h1, .auth-branding > p + h1 { margin-left: auto; margin-right: auto; } }
   @media (max-width: 479px) { .auth-shell { padding-left: 12px; padding-right: 12px; } .auth-card { padding: 24px 18px; } }
+
+  .quarantine-table { min-width: 960px; border-collapse: collapse; }
+  .quarantine-table th { height: 52px; padding: 0 20px; background: #f8fafd; border-bottom: 1px solid #e6ecf5; color: #7a889e; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .quarantine-table td { height: 86px; padding: 0 20px; border-bottom: 1px solid #eef2f7; color: #0f1f3d; }
+  .quarantine-table tbody tr { transition: background-color 150ms ease; }
+  .quarantine-table tbody tr:hover, .quarantine-table tbody tr.is-selected { background: #eff6ff; }
+  .quarantine-check-cell { width: 56px; padding-left: 20px !important; padding-right: 0 !important; }
+  .quarantine-checkbox { appearance: none; display: inline-grid; width: 18px; height: 18px; margin: 0; place-content: center; border: 1.5px solid #aab8cc; border-radius: 5px; background: #fff; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease; }
+  .quarantine-checkbox::after { content: ''; width: 9px; height: 5px; border-bottom: 2px solid white; border-left: 2px solid white; opacity: 0; transform: rotate(-45deg) translate(1px, -1px); }
+  .quarantine-checkbox:checked, .quarantine-checkbox:indeterminate { border-color: #1d5fd1; background: #1d5fd1; }
+  .quarantine-checkbox:checked::after { opacity: 1; }
+  .quarantine-checkbox:indeterminate::after { width: 8px; height: 0; border: 0; border-top: 2px solid white; opacity: 1; transform: none; }
+  .quarantine-checkbox:focus-visible, .quarantine-action:focus-visible, .quarantine-bulk-button:focus-visible { outline: 3px solid rgba(29,95,209,0.28); outline-offset: 2px; }
+  .file-activity, .endpoint-cell { display: flex; min-width: 0; align-items: center; gap: 12px; }
+  .file-icon { display: flex; width: 40px; height: 40px; flex: 0 0 auto; align-items: center; justify-content: center; border-radius: 10px; }
+  .file-icon-red { color: #d64545; background: #ffe0e0; }
+  .file-icon-blue { color: #2865c5; background: #dce9ff; }
+  .file-icon-green { color: #209251; background: #ddf7e7; }
+  .file-activity strong, .endpoint-cell strong { display: block; color: #0f1f3d; font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .file-path { display: block; max-width: 290px; overflow: hidden; color: #7a889e; font-size: 12px; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
+  .endpoint-cell { gap: 9px; }
+  .endpoint-cell > svg { color: #8493a9; }
+  .endpoint-cell small, .request-time span { display: block; margin-top: 4px; color: #7a889e; font-size: 12px; white-space: nowrap; }
+  .request-time strong { display: block; color: #52627b; font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .quarantine-action, .quarantine-bulk-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #b9d6fa; border-radius: 12px; background: #eaf3ff; color: #1d5fd1; font-size: 13px; font-weight: 700; transition: transform 150ms ease, background-color 150ms ease, box-shadow 150ms ease; }
+  .quarantine-action { width: 200px; height: 48px; }
+  .quarantine-action:hover:not(:disabled), .quarantine-bulk-button:hover:not(:disabled) { background: #dcecff; box-shadow: 0 5px 12px rgba(29,95,209,0.1); transform: translateY(-1px); }
+  .quarantine-action:active:not(:disabled), .quarantine-bulk-button:active:not(:disabled) { transform: scale(0.98); }
+  .quarantine-action.is-disabled { border-color: #d7e0ec; background: #f1f4f8; color: #8795a8; cursor: not-allowed; }
+  .quarantine-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 20px; border-bottom: 1px solid #e6ecf5; background: #f5f9ff; color: #52627b; font-size: 13px; }
+  .quarantine-toolbar strong { color: #0f1f3d; }
+  .quarantine-bulk-button { min-height: 36px; padding: 0 13px; }
+  .quarantine-bulk-button:disabled { cursor: not-allowed; opacity: 0.55; }
+  .quarantine-toast { position: fixed; right: 24px; bottom: 24px; z-index: 30; display: flex; align-items: center; gap: 9px; padding: 13px 16px; border: 1px solid #b9d6fa; border-radius: 12px; background: #fff; color: #0f1f3d; box-shadow: 0 12px 30px rgba(20,60,120,0.16); font-size: 13px; font-weight: 600; animation: quarantineToastIn 220ms ease-out; }
+  @keyframes quarantineToastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @media (max-width: 899px) { .quarantine-table { min-width: 900px; } }
 }
+
