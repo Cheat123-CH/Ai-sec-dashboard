@@ -9,6 +9,7 @@ interface KpiCardProps {
   compact?: boolean;
   sparkline?: ReactNode;
   trend?: { text: string; variant: 'red' | 'green' | 'blue' | 'amber' };
+  onClick?: () => void;
 }
 
 const trendColors = {
@@ -34,9 +35,16 @@ export default function KpiCard({
   compact = false,
   sparkline,
   trend,
+  onClick,
 }: KpiCardProps) {
+  const Component = onClick ? 'button' : 'div';
   return (
-    <div className="rounded-xl border border-navy-200 bg-white p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card-hover">
+    <Component
+      type={onClick ? 'button' : undefined}
+      onClick={onClick}
+      aria-label={onClick ? `View ${label} details` : undefined}
+      className={`rounded-xl border border-navy-200 bg-white p-4 shadow-card transition-all duration-200 ${onClick ? 'w-full text-left hover:-translate-y-0.5 hover:border-aisec-200 hover:shadow-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-aisec-200' : 'hover:-translate-y-0.5 hover:shadow-card-hover'}`}
+    >
       <div className="flex items-center gap-3">
         {icon && (
           <div className={`flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl ${accentColors[accent]}`}>
@@ -51,6 +59,6 @@ export default function KpiCard({
         {trend && <span className={`whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-semibold ${trendColors[trend.variant]}`}>{trend.text}</span>}
       </div>
       {sparkline && <div className="mt-3">{sparkline}</div>}
-    </div>
+    </Component>
   );
 }

@@ -1,13 +1,14 @@
 import {
   LayoutDashboard, Monitor, ShieldAlert, ScrollText, Bot, Settings,
-  Shield, ChevronDown, FileSearch,
+  Shield, ChevronDown,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { logout } from '@/pages/LogoutScreen';
 import { useAuth } from '@/auth/AuthContext';
+import { useEndpoints, useQuarantine } from '@/data/store';
 
-export type PageKey = 'overview' | 'endpoints' | 'enroll-endpoint' | 'response' | 'event-explorer' | 'admin-log' | 'ai-assistant' | 'settings';
+export type PageKey = 'overview' | 'endpoints' | 'enroll-endpoint' | 'response' | 'admin-log' | 'ai-assistant' | 'settings' | 'card-detail';
 
 interface SidebarProps {
   active: PageKey;
@@ -25,7 +26,6 @@ const menuItems: MenuItem[] = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard },
   { key: 'endpoints', label: 'Endpoints', icon: Monitor, badge: { text: '12', variant: 'red' } },
   { key: 'response', label: 'Quarantine & Restoration', icon: ShieldAlert, badge: { text: '6', variant: 'red' } },
-  { key: 'event-explorer', label: 'Event Explorer', icon: FileSearch },
   { key: 'admin-log', label: 'Audit Log', icon: ScrollText },
   { key: 'ai-assistant', label: 'AI Assistant', icon: Bot, badge: { text: 'AI', variant: 'ai' } },
   { key: 'settings', label: 'Setting', icon: Settings },
@@ -33,6 +33,8 @@ const menuItems: MenuItem[] = [
 
 export default function Sidebar({ active, onNavigate }: SidebarProps) {
   const { user, signOut } = useAuth();
+  const endpoints = useEndpoints();
+  const quarantine = useQuarantine();
   const [profileOpen, setProfileOpen] = useState(false);
   const displayName = user?.user_metadata.display_name || user?.email?.split('@')[0] || 'Administrator';
   const initials = displayName.split(/\s+/).map((part: string) => part[0]).join('').slice(0, 2).toUpperCase();
@@ -75,7 +77,7 @@ export default function Sidebar({ active, onNavigate }: SidebarProps) {
                       : 'bg-aisec-500 text-white'
                   }`}
                 >
-                  {item.badge.text}
+                  {item.key === 'endpoints' ? endpoints.length : item.key === 'response' ? quarantine.length : item.badge.text}
                 </span>
               )}
             </button>
