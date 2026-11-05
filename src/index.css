@@ -4,6 +4,88 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ====================================================================
+   Dark mode — CSS variables + [data-theme="dark"] overrides.
+   We map dark-mode values onto the same Tailwind utility names the
+   components already use (navy-*, aisec-*, bg-white, etc.) so every
+   page, table, card, sidebar, badge and dropdown switches together.
+   ==================================================================== */
+
+:root {
+  --bg: #f8fafc;
+  --text: #0f172a;
+  --card: #ffffff;
+  --border: #e2e8f0;
+}
+
+html[data-theme="dark"] {
+  --bg: #0f172a;
+  --text: #e2e8f0;
+  --card: #1e293b;
+  --border: #334155;
+}
+
+/* Smooth transition when switching themes */
+html[data-theme="dark"] body,
+html[data-theme="dark"] * {
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+}
+
+/* ---- Dark-mode color overrides for the navy / aisec Tailwind scales ---- */
+html[data-theme="dark"] .bg-navy-50 { background-color: #1e293b !important; }
+html[data-theme="dark"] .bg-navy-50\/50 { background-color: rgba(30,41,59,0.5) !important; }
+html[data-theme="dark"] .bg-navy-50\/60 { background-color: rgba(30,41,59,0.6) !important; }
+html[data-theme="dark"] .bg-navy-50\/40 { background-color: rgba(30,41,59,0.4) !important; }
+html[data-theme="dark"] .bg-white { background-color: #1e293b !important; }
+html[data-theme="dark"] .bg-aisec-50 { background-color: rgba(37,99,235,0.12) !important; }
+html[data-theme="dark"] .bg-aisec-50\/70 { background-color: rgba(37,99,235,0.1) !important; }
+html[data-theme="dark"] .bg-aisec-50\/60 { background-color: rgba(37,99,235,0.08) !important; }
+html[data-theme="dark"] .bg-aisec-100 { background-color: rgba(37,99,235,0.18) !important; }
+
+html[data-theme="dark"] .text-navy-900 { color: #f1f5f9 !important; }
+html[data-theme="dark"] .text-navy-800 { color: #e2e8f0 !important; }
+html[data-theme="dark"] .text-navy-700 { color: #cbd5e1 !important; }
+html[data-theme="dark"] .text-navy-600 { color: #94a3b8 !important; }
+html[data-theme="dark"] .text-navy-500 { color: #94a3b8 !important; }
+html[data-theme="dark"] .text-navy-400 { color: #64748b !important; }
+html[data-theme="dark"] .text-navy-300 { color: #475569 !important; }
+
+html[data-theme="dark"] .border-navy-200 { border-color: #334155 !important; }
+html[data-theme="dark"] .border-navy-100 { border-color: #1e293b !important; }
+html[data-theme="dark"] .border-navy-50 { border-color: #1e293b !important; }
+
+html[data-theme="dark"] .divide-navy-100 > * + * { border-color: #1e293b !important; }
+html[data-theme="dark"] .divide-navy-50 > * + * { border-color: #1e293b !important; }
+
+/* Inputs, selects, dropdowns */
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background-color: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: #334155 !important;
+}
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] select option { color: #64748b !important; }
+
+/* Badge backgrounds stay readable in dark mode (slightly translucent) */
+html[data-theme="dark"] .bg-red-100 { background-color: rgba(239,68,68,0.15) !important; }
+html[data-theme="dark"] .bg-amber-100 { background-color: rgba(245,158,11,0.15) !important; }
+html[data-theme="dark"] .bg-green-100 { background-color: rgba(34,197,94,0.15) !important; }
+html[data-theme="dark"] .bg-orange-100 { background-color: rgba(249,115,22,0.15) !important; }
+html[data-theme="dark"] .bg-yellow-100 { background-color: rgba(234,179,8,0.15) !important; }
+
+/* Custom utility classes from @layer utilities that need dark variants */
+html[data-theme="dark"] .quarantine-table th { background: #1a2744 !important; border-bottom-color: #334155 !important; color: #64748b !important; }
+html[data-theme="dark"] .quarantine-table td { border-bottom-color: #1e293b !important; color: #e2e8f0 !important; }
+html[data-theme="dark"] .quarantine-table tbody tr:hover,
+html[data-theme="dark"] .quarantine-table tbody tr.is-selected { background: rgba(37,99,235,0.08) !important; }
+html[data-theme="dark"] .quarantine-toast { background: #1e293b !important; color: #e2e8f0 !important; border-color: #334155 !important; }
+html[data-theme="dark"] .file-activity strong,
+html[data-theme="dark"] .endpoint-cell strong { color: #e2e8f0 !important; }
+html[data-theme="dark"] .file-path { color: #64748b !important; }
+html[data-theme="dark"] .request-time strong { color: #cbd5e1 !important; }
+
 @layer base {
   * {
     -webkit-font-smoothing: antialiased;

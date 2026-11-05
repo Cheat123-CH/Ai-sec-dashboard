@@ -21,7 +21,7 @@ export default function Layout({
     <div className="flex h-screen overflow-hidden bg-navy-50 font-sans">
       <Sidebar active={active} onNavigate={onNavigate} />
       <div className="flex flex-1 flex-col overflow-hidden">
-        <TopBar title={title} subtitle={subtitle} />
+        <TopBar title={title} subtitle={subtitle} onNavigate={onNavigate} />
         <main className="flex-1 overflow-y-auto scrollbar-thin">
           <div className="mx-auto max-w-[1200px] px-6 py-6">
             {children}
