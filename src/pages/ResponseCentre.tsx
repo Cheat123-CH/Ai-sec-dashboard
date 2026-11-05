@@ -77,7 +77,7 @@ export default function ResponseCentre({ onNavigate }: ResponseCentreProps) {
   };
 
   return (
-    <Layout active="response" onNavigate={onNavigate} title="Quarantine & Restoration" subtitle="Review, restore, and remove detected threats across your endpoints." showTimeFilter>
+    <Layout active="response" onNavigate={onNavigate} title="Quarantine & Restoration" subtitle="Review, restore, and remove detected threats across your endpoints.">
       {/* KPI cards — counts from real data. Each card is clickable
           and opens a detail list page (same as Overview cards). */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

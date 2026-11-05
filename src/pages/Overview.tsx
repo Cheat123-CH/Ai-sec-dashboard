@@ -74,7 +74,7 @@ export default function Overview({ onNavigate }: OverviewProps) {
     showToast(`${item?.file ?? 'File'} restore request rejected`);
   };
 
-  return <Layout active="overview" onNavigate={onNavigate} title="Overview" subtitle={`Security posture summary for ${totalEndpoints} managed endpoints`} showTimeFilter>
+  return <Layout active="overview" onNavigate={onNavigate} title="Overview" subtitle={`Security posture summary for ${totalEndpoints} managed endpoints`}>
     {/* KPI Cards — each is clickable and opens a detail list */}
     <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
       <KpiCard label="Total Endpoints" value={totalEndpoints} icon={<MonitorIcon />} onClick={() => onNavigate('card-detail', 'total-endpoints')} />

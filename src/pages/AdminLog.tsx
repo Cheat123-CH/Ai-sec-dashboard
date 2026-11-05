@@ -58,7 +58,7 @@ export default function AdminLog({ onNavigate }: { onNavigate: (page: PageKey) =
   }, [filteredEntries, selectedId]);
 
   return (
-    <Layout active="admin-log" onNavigate={onNavigate} title="Audit Log" subtitle="Audit trail of administrator and system actions." showTimeFilter>
+    <Layout active="admin-log" onNavigate={onNavigate} title="Audit Log" subtitle="Audit trail of administrator and system actions.">
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <div className="relative min-w-[240px] max-w-sm flex-1"><Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-navy-400" /><input type="text" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search audit log..." className="w-full rounded-lg border border-navy-200 bg-white py-2 pl-9 pr-3 text-sm text-navy-700 outline-none transition-colors placeholder:text-navy-300 focus:border-aisec-400 focus:ring-2 focus:ring-aisec-100" /></div>
         <select value={action} onChange={(event) => setAction(event.target.value)} className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-700 outline-none focus:border-aisec-400 focus:ring-2 focus:ring-aisec-100"><option>All actions</option><option>Isolated</option><option>Updated</option><option>Enrolled</option><option>Triggered</option><option>Response</option><option>Disabled</option><option>Upgraded</option></select>
