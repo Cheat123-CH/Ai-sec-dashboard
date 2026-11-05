@@ -19,10 +19,8 @@ type PanelTab = 'details' | 'timeline' | 'endpoint';
 type PendingAction = 'restore' | 'reject' | null;
 
 const statusStyles = {
-  Quarantined: { icon: ShieldCheck, className: 'bg-aisec-100 text-aisec-700' },
-  Pending: { icon: Clock3, className: 'bg-amber-100 text-amber-700' },
-  Completed: { icon: CheckCircle2, className: 'bg-green-100 text-green-700' },
-  Failed: { icon: XCircle, className: 'bg-red-100 text-red-700' },
+  Quarantine: { icon: ShieldCheck, className: 'bg-aisec-100 text-aisec-700' },
+  'Request Restore': { icon: Clock3, className: 'bg-amber-100 text-amber-700' },
 } as const;
 
 function StatusPill({ status }: { status: QuarantineItem['status'] }) {

@@ -142,9 +142,7 @@ function HealthBadge({ health }: { health: string }) {
 }
 
 function QuarantineStatusBadge({ status }: { status: string }) {
-  const map: Record<string, string> = {
-    Quarantined: 'bg-aisec-100 text-aisec-700',
-    Pending: 'bg-amber-100 text-amber-700',
-  };
-  return <span className={`inline-flex h-7 w-28 items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium ${map[status] ?? 'bg-navy-100 text-navy-600'}`}>{status}</span>;
+  // Same red/green colours as the action column badges.
+  const isQuarantine = status === 'Quarantine';
+  return <span className={`action-btn ${isQuarantine ? 'action-quarantine' : 'action-restore'}`}>{status}</span>;
 }

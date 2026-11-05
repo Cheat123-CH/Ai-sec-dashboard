@@ -34,8 +34,8 @@ export default function Overview({ onNavigate }: OverviewProps) {
   // Counts that come from real data, not hard-coded numbers.
   const totalEndpoints = endpoints.length;
   const onlineEndpoints = endpoints.filter((e) => e.agentHealth !== 'Offline').length;
-  const totalQuarantined = quarantine.filter((q) => q.status === 'Quarantined').length;
-  const pendingRestores = quarantine.filter((q) => q.status === 'Pending').length;
+  const totalQuarantined = quarantine.filter((q) => q.status === 'Quarantine').length;
+  const pendingRestores = quarantine.filter((q) => q.status === 'Request Restore').length;
   const criticalAlerts = endpoints.filter((e) => e.status === 'Critical').length;
   const needsAttention = endpoints.filter((e) => e.agentHealth === 'Needs Attention').length;
 
@@ -46,7 +46,7 @@ export default function Overview({ onNavigate }: OverviewProps) {
   const toastTimer = useRef<number | undefined>(undefined);
   const allSelected = quarantine.length > 0 && selectedIds.length === quarantine.length;
   const someSelected = selectedIds.length > 0 && !allSelected;
-  const selectedPending = useMemo(() => quarantine.filter((q) => selectedIds.includes(q.id) && q.status === 'Pending'), [quarantine, selectedIds]);
+  const selectedPending = useMemo(() => quarantine.filter((q) => selectedIds.includes(q.id) && q.status === 'Request Restore'), [quarantine, selectedIds]);
 
   // The row whose detail panel is open (if any).
   const selectedDetail = quarantine.find((q) => q.id === selectedDetailId) ?? null;
@@ -135,20 +135,22 @@ export default function Overview({ onNavigate }: OverviewProps) {
 }
 
 // A single row in the quarantine table.
-// The Action column shows a plain label — it is NOT a button.
+// The Action column shows a button-style badge (red or green) that
+// looks like a button but does nothing when clicked.
 // Clicking anywhere on the row opens the detail panel.
 function ThreatRow({ item, selected, onToggle, onRowClick, isDetailOpen }: { item: { id: string; file: string; path: string; color: FileTone; endpoint: string; user: string; date: string; time: string; status: string }; selected: boolean; onToggle: (event: React.MouseEvent) => void; onRowClick: () => void; isDetailOpen: boolean }) {
-  // The label is "Quarantine" for pending items, "Restoration" otherwise.
-  const actionLabel = item.status === 'Pending' ? 'Quarantine' : 'Restoration';
+  // "Quarantine" = red badge, "Request Restore" = green badge.
+  const isQuarantine = item.status === 'Quarantine';
   return (
     <tr onClick={onRowClick} className={`cursor-pointer transition-colors ${isDetailOpen ? 'is-selected' : selected ? 'is-selected' : ''} hover:bg-navy-50/60`}>
       <td className="quarantine-check-cell" onClick={onToggle}><input type="checkbox" checked={selected} onChange={() => {}} className="quarantine-checkbox" aria-label={`Select ${item.file}`} /></td>
       <td><div className="file-activity"><span className={`file-icon file-icon-${item.color}`}><FileIcon tone={item.color} /></span><span className="min-w-0"><strong>{item.file}</strong><span className="file-path" title={item.path}>{item.path}</span></span></div></td>
       <td><div className="endpoint-cell"><MonitorIcon /><span><strong>{item.endpoint}</strong><small>{item.user}</small></span></div></td>
       <td><div className="request-time"><strong>{item.date}</strong><span>{item.time}</span></div></td>
-      {/* Plain text label — not a button. cursor-default so it
-          does not look or act clickable. */}
-      <td><span className="inline-flex items-center gap-1.5 px-3 py-2 text-[11px] font-semibold text-navy-600 cursor-default">{item.status === 'Pending' ? <><ShieldCheckIcon /> {actionLabel}</> : actionLabel}</span></td>
+      {/* Button-style badge — shared .action-btn size class + red or
+          green colour class. cursor: default so it does not act
+          clickable. Clicking the row opens the detail panel. */}
+      <td><span className={`action-btn ${isQuarantine ? 'action-quarantine' : 'action-restore'}`}>{isQuarantine ? <><ShieldCheckIcon /> Quarantine</> : <>Request Restore</>}</span></td>
     </tr>
   );
 }

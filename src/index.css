@@ -159,6 +159,14 @@
   .quarantine-action:hover:not(:disabled), .quarantine-bulk-button:hover:not(:disabled) { background: #dcecff; box-shadow: 0 5px 12px rgba(29,95,209,0.1); transform: translateY(-1px); }
   .quarantine-action:active:not(:disabled), .quarantine-bulk-button:active:not(:disabled) { transform: scale(0.98); }
   .quarantine-action.is-disabled { border-color: #d7e0ec; background: #f1f4f8; color: #8795a8; cursor: not-allowed; }
+
+  /* ---- Action-column badges (button-style labels, not real buttons) ----
+     Shared size class: both badges are exactly the same width/height/font.
+     Red badge = "Quarantine", Green badge = "Request Restore". */
+  .action-btn { display: inline-flex; width: 150px; height: 34px; align-items: center; justify-content: center; gap: 6px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: default; user-select: none; }
+  .action-quarantine { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+  .action-restore { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+
   .quarantine-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 20px; border-bottom: 1px solid #e6ecf5; background: #f5f9ff; color: #52627b; font-size: 13px; }
   .quarantine-toolbar strong { color: #0f1f3d; }
   .quarantine-bulk-button { min-height: 36px; padding: 0 13px; }
