@@ -167,6 +167,15 @@
   .action-quarantine { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
   .action-restore { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
 
+  /* ---- Agent Health button-style badges (Endpoints page) ----
+     Same shape/size as the quarantine action badges above, but each
+     keeps its own health colour: green / amber / red / grey-red. */
+  .action-health { width: 150px; }
+  .health-healthy { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+  .health-needs-attention { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+  .health-critical { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+  .health-offline { background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; }
+
   .quarantine-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 20px; border-bottom: 1px solid #e6ecf5; background: #f5f9ff; color: #52627b; font-size: 13px; }
   .quarantine-toolbar strong { color: #0f1f3d; }
   .quarantine-bulk-button { min-height: 36px; padding: 0 13px; }

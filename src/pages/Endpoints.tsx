@@ -15,8 +15,7 @@ import Layout from '@/components/layout/Layout';
 import type { PageKey } from '@/components/layout/Sidebar';
 import KpiCard from '@/components/ui/KpiCard';
 import Button from '@/components/ui/Button';
-import Badge, { healthVariant } from '@/components/ui/Badge';
-import { useEndpoints, type CardKey, type EndpointItem } from '@/data/store';
+import { useEndpoints, type CardKey, type EndpointItem, type AgentHealth } from '@/data/store';
 
 interface EndpointsProps { onNavigate: (page: PageKey, card?: CardKey) => void; }
 
@@ -32,20 +31,30 @@ export default function Endpoints({ onNavigate }: EndpointsProps) {
 
   // ---- Filters that actually filter the real data ----
   const [search, setSearch] = useState('');
-  const [connectivity, setConnectivity] = useState('All connectivity');
+  // "All Agent version" = show every endpoint. The dropdown lists the
+  // real version numbers found in the data (e.g. v3.2.1, v3.2.0, v3.1.8).
+  const [agentVersion, setAgentVersion] = useState('All Agent version');
   const [agentHealth, setAgentHealth] = useState('All agent health');
 
   // ---- Selected endpoint for the detail panel below the table ----
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
 
+  // Build the version dropdown options from the real data so the
+  // filter always matches what is actually in the table.
+  const versionOptions = useMemo(
+    () => Array.from(new Set(endpoints.map((ep) => ep.agentVersion))).sort(),
+    [endpoints],
+  );
+
   const filtered = useMemo(() => endpoints.filter((ep) => {
     const q = search.toLowerCase();
     const matchesSearch = !q || [ep.hostname, ep.endpointId, ep.department].some((v) => v.toLowerCase().includes(q));
-    const matchesConn = connectivity === 'All connectivity' || (connectivity === 'Online' && ep.agentHealth !== 'Offline') || (connectivity === 'Offline' && ep.agentHealth === 'Offline');
+    // Match the version string exactly (e.g. "3.2.1").
+    const matchesVersion = agentVersion === 'All Agent version' || ep.agentVersion === agentVersion;
     const matchesHealth = agentHealth === 'All agent health' || ep.agentHealth === agentHealth;
-    return matchesSearch && matchesConn && matchesHealth;
-  }), [endpoints, search, connectivity, agentHealth]);
+    return matchesSearch && matchesVersion && matchesHealth;
+  }), [endpoints, search, agentVersion, agentHealth]);
 
   const selected = endpoints.find((ep) => ep.id === selectedId) ?? null;
 
@@ -93,7 +102,8 @@ export default function Endpoints({ onNavigate }: EndpointsProps) {
             className="w-full rounded-lg border border-navy-200 bg-white py-2 pl-9 pr-3 text-sm text-navy-700 transition-colors placeholder:text-navy-300 focus:border-aisec-400 focus:outline-none focus:ring-2 focus:ring-aisec-100"
           />
         </div>
-        <SelectFilterWrapper label="All connectivity" options={['Online', 'Offline']} value={connectivity} onChange={setConnectivity} />
+        {/* Agent version filter — options come from the real data */}
+        <SelectFilterWrapper label="All Agent version" options={versionOptions.map((v) => `v${v}`)} value={agentVersion === 'All Agent version' ? 'All Agent version' : `v${agentVersion}`} onChange={(v) => setAgentVersion(v.replace(/^v/, ''))} />
         <SelectFilterWrapper label="All agent health" options={['Healthy', 'Needs Attention', 'Critical', 'Offline']} value={agentHealth} onChange={setAgentHealth} />
       </div>
 
@@ -129,7 +139,7 @@ export default function Endpoints({ onNavigate }: EndpointsProps) {
                     <td className="px-4 py-3.5 text-navy-500">v{ep.agentVersion}</td>
                     <td className="px-4 py-3.5 text-navy-400">{ep.lastHeartbeat}</td>
                     <td className="px-4 py-3.5">
-                      <Badge variant={healthVariant(ep.agentHealth)} dot className="h-7 w-36 justify-center">{ep.agentHealth}</Badge>
+                      <span className={`action-btn action-health ${healthBadgeClass(ep.agentHealth)}`}>{ep.agentHealth}</span>
                     </td>
                   </tr>
                 );
@@ -155,7 +165,7 @@ export default function Endpoints({ onNavigate }: EndpointsProps) {
             <div className="flex items-center gap-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-aisec-50 text-aisec-600"><Monitor size={18} /></span>
               <h2 className="text-base font-bold text-navy-900">{selected.hostname}</h2>
-              <Badge variant={healthVariant(selected.agentHealth)} dot>{selected.agentHealth}</Badge>
+              <span className={`action-btn action-health ${healthBadgeClass(selected.agentHealth)}`}>{selected.agentHealth}</span>
               <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${selected.status === 'Active' ? 'bg-green-100 text-green-700' : selected.status === 'Warning' ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700'}`}>
                 <Activity size={13} />{selected.status}
               </span>
@@ -179,7 +189,7 @@ export default function Endpoints({ onNavigate }: EndpointsProps) {
             {/* Column 2: Agent Status */}
             <DetailColumn icon={Cpu} title="Agent Status">
               <InfoRow label="Agent Version" value={`v${selected.agentVersion}`} />
-              <InfoRow label="Agent Health"><Badge variant={healthVariant(selected.agentHealth)} dot>{selected.agentHealth}</Badge></InfoRow>
+              <InfoRow label="Agent Health"><span className={`action-btn action-health ${healthBadgeClass(selected.agentHealth)}`}>{selected.agentHealth}</span></InfoRow>
               <InfoRow label="Endpoint Status">
                 <span className={`inline-flex items-center gap-1.5 font-semibold ${selected.status === 'Active' ? 'text-green-600' : selected.status === 'Warning' ? 'text-amber-600' : 'text-red-600'}`}>
                   <Activity size={15} />{selected.status}
@@ -218,6 +228,18 @@ export default function Endpoints({ onNavigate }: EndpointsProps) {
       )}
     </Layout>
   );
+}
+
+// ---- Maps an agent health value to its button-style colour class ----
+// Used by the table and the detail panel so both stay in sync.
+function healthBadgeClass(health: AgentHealth): string {
+  switch (health) {
+    case 'Healthy': return 'health-healthy';
+    case 'Needs Attention': return 'health-needs-attention';
+    case 'Critical': return 'health-critical';
+    case 'Offline': return 'health-offline';
+    default: return 'health-healthy';
+  }
 }
 
 // ---- Detail column wrapper (matches the Audit Log look) ----
