@@ -78,8 +78,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const account = readLocalAccount();
-    // Demo credentials are only available when the real account service is not configured.
-    const isDemoLogin = email === 'admin' && password === 'password123';
+    // Demo credentials are available only when the real account service is not configured.
+    const isDemoLogin = email === 'admin' && password === 'ai_dec';
     if ((!account || account.email !== email || account.password !== password) && !isDemoLogin) {
       return { error: 'The email or password is not correct.' };
     }
