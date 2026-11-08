@@ -5,13 +5,13 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/auth/AuthContext';
 
-// Change these two values to update the pre-filled demo login credentials.
+// Change this value to change the pre-filled demo username.
 const DEFAULT_USERNAME = 'admin';
-const DEFAULT_PASSWORD = 'ai_dec';
 
 export default function AuthScreen() {
   const [username, setUsername] = useState(DEFAULT_USERNAME);
-  const [password, setPassword] = useState(DEFAULT_PASSWORD);
+  // Password starts empty, so the user must enter it each time.
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
