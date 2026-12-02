@@ -1,0 +1,19 @@
+/* Assistant styles are scoped to ai-assistant-* so other dashboard pages are unaffected. */
+.ai-assistant-shell { color: #0f172a; }
+.ai-assistant-intro { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 20px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; }
+.ai-assistant-intro h2 { margin: 0; font-size: 15px; font-weight: 700; }
+.ai-assistant-intro p { margin: 6px 0 0; color: #64748b; font-size: 13px; line-height: 1.5; }
+.ai-assistant-demo-badge { flex: 0 0 auto; border-radius: 999px; padding: 5px 11px; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 700; }
+.ai-assistant-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 16px 0; }
+.ai-assistant-tab { min-height: 52px; padding: 10px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; color: #334155; text-align: left; font-size: 12px; font-weight: 600; cursor: pointer; }
+.ai-assistant-tab[aria-selected="true"] { border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; }
+.ai-assistant-workspace { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 16px; }
+.ai-assistant-form, .ai-assistant-output { min-width: 0; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; }
+.ai-assistant-label, .ai-assistant-dates label { display: block; margin-bottom: 7px; color: #64748b; font-size: 12px; font-weight: 600; }
+.ai-assistant-select, .ai-assistant-input { width: 100%; min-height: 40px; margin: 0 0 16px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #334155; }
+.ai-assistant-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ai-assistant-submit { width: 100%; min-height: 42px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; font-weight: 700; cursor: pointer; }
+.ai-assistant-submit:disabled { opacity: .6; cursor: wait; }
+.ai-assistant-output { min-height: 180px; color: #334155; font-size: 14px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 800px) { .ai-assistant-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ai-assistant-workspace { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .ai-assistant-intro { flex-direction: column; } .ai-assistant-tabs { grid-template-columns: 1fr; } }
