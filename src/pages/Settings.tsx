@@ -1,12 +1,12 @@
-import { useState, useRef, useEffect, type Dispatch, type SetStateAction } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
-  RotateCcw, Info, User, ShieldCheck, HeartPulse, AlertTriangle,
-  Package, Server, Upload, Check, Activity, Database, Loader2, CheckCircle2,
-  ChevronDown,
+  User, ShieldCheck, HeartPulse, AlertTriangle, LockKeyhole,
+  Package, Server, Activity, Database, Loader2, CheckCircle2, ChevronDown, ExternalLink,
 } from 'lucide-react';
 import Layout from '@/components/layout/Layout';
 import type { PageKey } from '@/components/layout/Sidebar';
+import { useAuth } from '@/auth/AuthContext';
 import Button from '@/components/ui/Button';
 import Toggle from '@/components/ui/Toggle';
 
@@ -105,11 +105,6 @@ const systemInfoCells: SystemInfoCell[] = [
   { label: 'Last configuration sync', value: 'Just now' },
 ];
 
-const profileSelects: SelectField[] = [
-  { id: 'tz', label: 'Time zone', value: '(UTC+08:00) Kuala Lumpur', options: ['(UTC+00:00) London', '(UTC+01:00) Berlin', '(UTC+05:30) Mumbai', '(UTC+08:00) Kuala Lumpur', '(UTC+10:00) Sydney'] },
-  { id: 'language', label: 'Console language', value: 'English (UK)', options: ['English (UK)', 'English (US)', 'Bahasa Malaysia', '日本語'] },
-];
-
 /* ------------------------------------------------------------------ */
 /*  Helper components                                                  */
 /* ------------------------------------------------------------------ */
@@ -117,12 +112,12 @@ const profileSelects: SelectField[] = [
 interface NavItem { id: string; label: string; icon: LucideIcon; subtitle: string }
 
 const navItems: NavItem[] = [
-  { id: 'profile', label: 'Administrator profile', icon: User, subtitle: 'Identity used for audit attribution' },
+  { id: 'profile', label: 'Account profile', icon: User, subtitle: 'Your organization-managed account details' },
   { id: 'security', label: 'Security preferences', icon: ShieldCheck, subtitle: 'Console hardening and session controls' },
   { id: 'heartbeat', label: 'Heartbeat & timeouts', icon: HeartPulse, subtitle: 'Agent and session timing parameters' },
   { id: 'thresholds', label: 'Alert thresholds', icon: AlertTriangle, subtitle: 'Detection sensitivity and escalation rules' },
-  { id: 'agent', label: 'Agent configuration', icon: Package, subtitle: 'Policy applied to new and existing agent installs' },
-  { id: 'system', label: 'System information', icon: Server, subtitle: 'Management server and platform build' },
+  { id: 'privacy', label: 'Security & privacy', icon: LockKeyhole, subtitle: 'Identity and browser session privacy' },
+  { id: 'system', label: 'System information & retention', icon: Server, subtitle: 'Platform status, agent policy and data retention' },
 ];
 
 function SettingsCard({
@@ -159,6 +154,15 @@ function SettingsCard({
 
 function FormGrid({ children }: { children: React.ReactNode }) {
   return <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">{children}</div>;
+}
+
+function ProfileField({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-sm font-medium text-navy-700">{label}</span>
+      <div className="rounded-lg border border-navy-200 bg-navy-50/60 px-3 py-2.5 text-sm text-navy-800">{value}</div>
+    </div>
+  );
 }
 
 function NumberInput({
@@ -225,38 +229,6 @@ function SelectInput({
   );
 }
 
-function TextInput({
-  label,
-  value,
-  onChange,
-  disabled,
-  helper,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  disabled?: boolean;
-  helper?: string;
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label className="text-sm font-medium text-navy-700">{label}</label>
-      <input
-        type="text"
-        value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
-        className={`w-full rounded-lg border px-3 py-2.5 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-aisec-100 ${
-          disabled
-            ? 'cursor-not-allowed border-navy-200 bg-navy-50 text-navy-400'
-            : 'border-navy-200 bg-white text-navy-800 focus:border-aisec-400'
-        }`}
-      />
-      {helper && <span className="text-xs text-navy-400">{helper}</span>}
-    </div>
-  );
-}
-
 function ToggleList({
   rows,
   onToggle,
@@ -279,30 +251,21 @@ function ToggleList({
   );
 }
 
-function Toast({ message, visible }: { message: string; visible: boolean }) {
-  if (!visible) return null;
-  return (
-    <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 animate-fadeIn">
-      <div className="flex items-center gap-2.5 rounded-xl border border-green-200 bg-white px-4 py-3 shadow-lg">
-        <CheckCircle2 size={18} className="text-green-600" />
-        <span className="text-sm font-medium text-navy-800">{message}</span>
-      </div>
-    </div>
-  );
-}
-
 /* ------------------------------------------------------------------ */
 /*  Main Settings page                                                 */
 /* ------------------------------------------------------------------ */
 
 export default function Settings({ onNavigate }: { onNavigate: (page: PageKey) => void }) {
+  const { user } = useAuth();
   const [activeNav, setActiveNav] = useState('profile');
-
-  // Profile
-  const [displayName, setDisplayName] = useState('Amelia Rahman');
-  const [jobTitle, setJobTitle] = useState('Security Administrator');
-  const [email, setEmail] = useState('amelia.rahman@aisec.institute.internal');
-  const [profileSelectState, setProfileSelectState] = useState<SelectField[]>(profileSelects);
+  const displayName = user?.user_metadata.display_name || user?.email?.split('@')[0] || 'Administrator';
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  const language = navigator.language.startsWith('en') ? 'English' : navigator.language;
+  const keycloakUrl = import.meta.env.VITE_KEYCLOAK_URL?.replace(/\/+$/, '');
+  const keycloakRealm = import.meta.env.VITE_KEYCLOAK_REALM;
+  const accountManagementUrl = keycloakUrl && keycloakRealm
+    ? `${keycloakUrl}/realms/${encodeURIComponent(keycloakRealm)}/account/`
+    : undefined;
 
   // Security toggles
   const [securityToggles, setSecurityToggles] = useState(defaultSecurityToggles);
@@ -324,20 +287,6 @@ export default function Settings({ onNavigate }: { onNavigate: (page: PageKey) =
   const [auditRetention, setAuditRetention] = useState(365);
   const [telemetryRetention, setTelemetryRetention] = useState(90);
 
-  // Toast
-  const [toastVisible, setToastVisible] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setToastVisible(true);
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToastVisible(false), 3000);
-  };
-
-  useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
-
   /* ---- mutation helpers ---- */
   const toggleIn = (setter: Dispatch<SetStateAction<ToggleRow[]>>) => (id: string) =>
     setter((prev) => prev.map((t) => (t.id === id ? { ...t, enabled: !t.enabled } : t)));
@@ -349,26 +298,6 @@ export default function Settings({ onNavigate }: { onNavigate: (page: PageKey) =
     setter((prev) => prev.map((s) => (s.id === id ? { ...s, value } : s)));
 
   /* ---- actions ---- */
-  const resetForm = () => {
-    setDisplayName('Amelia Rahman');
-    setJobTitle('Security Administrator');
-    setEmail('amelia.rahman@aisec.institute.internal');
-    setProfileSelectState(profileSelects);
-    setSecurityToggles(defaultSecurityToggles);
-    setHeartbeatFields(defaultHeartbeatFields);
-    setThresholdNumbers(defaultThresholdNumbers);
-    setThresholdToggles(defaultThresholdToggles);
-    setAgentSelects(defaultAgentSelects);
-    setAgentNumbers(defaultAgentNumbers);
-    setAgentToggles(defaultAgentToggles);
-    setAuditRetention(365);
-    setTelemetryRetention(90);
-    setHealthState('idle');
-    showToast('Form reset to defaults');
-  };
-
-  const saveChanges = () => showToast('Settings saved locally');
-
   const runHealthCheck = () => {
     setHealthState('loading');
     setTimeout(() => setHealthState('healthy'), 1800);
@@ -381,35 +310,28 @@ export default function Settings({ onNavigate }: { onNavigate: (page: PageKey) =
     switch (activeNav) {
       case 'profile':
         return (
-          <SettingsCard icon={User} title="Administrator Profile" subtitle={activeItem.subtitle}>
-            {/* Avatar row */}
-            <div className="mb-5 flex items-center gap-4 rounded-xl border border-navy-100 bg-navy-50/50 px-5 py-4">
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-aisec-500 to-aisec-700 text-lg font-bold text-white shadow-sm">
-                AR
-              </div>
-              <div className="flex flex-1 flex-col">
-                <span className="text-sm font-semibold text-navy-900">Amelia Rahman</span>
-                <span className="text-xs text-navy-400">Security Administrator · SME SOC</span>
-              </div>
-              <Button variant="outline"><Upload size={14} /> Change</Button>
-            </div>
+          <SettingsCard icon={User} title="Account profile" subtitle={activeItem.subtitle}>
             <FormGrid>
-              <TextInput label="Display name" value={displayName} onChange={setDisplayName} />
-              <TextInput label="Job title" value={jobTitle} onChange={setJobTitle} />
-              <TextInput label="Email address" value={email} onChange={setEmail} />
-              <SelectInput field={profileSelectState[0]} onChange={changeSelect(setProfileSelectState)} />
-              <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium text-navy-700">Role</label>
-                <input
-                  type="text"
-                  value="Administrator (full response rights)"
-                  disabled
-                  className="w-full cursor-not-allowed rounded-lg border border-navy-200 bg-navy-50 px-3 py-2.5 text-sm text-navy-400"
-                />
-                <span className="text-xs text-navy-400">Roles are assigned by the platform owner.</span>
-              </div>
-              <SelectInput field={profileSelectState[1]} onChange={changeSelect(setProfileSelectState)} />
+              <ProfileField label="Display name" value={displayName} />
+              <ProfileField label="Email address" value={user?.email || 'Not provided by identity provider'} />
+              <ProfileField label="Account role" value="Pending verification" />
+              <ProfileField label="Organization" value="Pending assignment" />
+              <ProfileField label="Browser time zone" value={timeZone} />
+              <ProfileField label="Console language" value={language} />
             </FormGrid>
+            <p className="mt-4 text-xs text-navy-400">Profile information is provided by AI-SEC Identity Management.</p>
+            {accountManagementUrl ? (
+              <a
+                href={accountManagementUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 inline-flex items-center gap-2 rounded-lg bg-aisec-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-aisec-700"
+              >
+                Edit account profile <ExternalLink size={14} />
+              </a>
+            ) : (
+              <p className="mt-3 text-xs text-amber-700">Account management is unavailable because Keycloak is not configured.</p>
+            )}
           </SettingsCard>
         );
 
@@ -445,25 +367,26 @@ export default function Settings({ onNavigate }: { onNavigate: (page: PageKey) =
           </SettingsCard>
         );
 
-      case 'agent':
+      case 'privacy':
         return (
-          <SettingsCard icon={Package} title="Agent Configuration" subtitle={activeItem.subtitle}>
-            <FormGrid>
-              {agentSelects.map((s) => (
-                <SelectInput key={s.id} field={s} onChange={changeSelect(setAgentSelects)} />
-              ))}
-            </FormGrid>
-            <div className="mt-4">
-              <FormGrid>
-                {agentNumbers.map((f) => (
-                  <NumberInput key={f.id} field={f} onChange={changeNumber(setAgentNumbers)} />
-                ))}
-              </FormGrid>
-            </div>
-            <div className="mt-5 border-t border-navy-100 pt-4">
-              <ToggleList rows={agentToggles} onToggle={toggleIn(setAgentToggles)} />
-            </div>
-          </SettingsCard>
+          <div className="space-y-5">
+            <SettingsCard icon={LockKeyhole} title="Security & privacy" subtitle={activeItem.subtitle}>
+              <div className="space-y-4 text-sm leading-6 text-navy-600">
+                <p>Your account identity is managed by Keycloak. This console displays the name and email returned by your identity provider; role and organization access must be assigned by your platform administrator.</p>
+                <p>The sign-in session is held in this browser tab. Signing out clears the local session and returns you to the identity provider.</p>
+              </div>
+            </SettingsCard>
+            <SettingsCard icon={ShieldCheck} title="Account security" subtitle="Organization-managed authentication controls">
+              <p className="text-sm leading-6 text-navy-600">
+                Multi-factor authentication and account recovery are managed by your organization’s identity provider. Use the account profile link to review the options available to your account.
+              </p>
+              {accountManagementUrl && (
+                <a href={accountManagementUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-aisec-700 hover:text-aisec-800">
+                  Open identity management <ExternalLink size={14} />
+                </a>
+              )}
+            </SettingsCard>
+          </div>
         );
 
       case 'system':
@@ -512,6 +435,24 @@ export default function Settings({ onNavigate }: { onNavigate: (page: PageKey) =
                 />
               </FormGrid>
             </SettingsCard>
+
+            <SettingsCard icon={Package} title="Agent Configuration" subtitle="Policy applied to new and existing agent installs">
+              <FormGrid>
+                {agentSelects.map((s) => (
+                  <SelectInput key={s.id} field={s} onChange={changeSelect(setAgentSelects)} />
+                ))}
+              </FormGrid>
+              <div className="mt-4">
+                <FormGrid>
+                  {agentNumbers.map((f) => (
+                    <NumberInput key={f.id} field={f} onChange={changeNumber(setAgentNumbers)} />
+                  ))}
+                </FormGrid>
+              </div>
+              <div className="mt-5 border-t border-navy-100 pt-4">
+                <ToggleList rows={agentToggles} onToggle={toggleIn(setAgentToggles)} />
+              </div>
+            </SettingsCard>
           </div>
         );
 
@@ -525,42 +466,33 @@ export default function Settings({ onNavigate }: { onNavigate: (page: PageKey) =
       active="settings"
       onNavigate={onNavigate}
       title="Settings"
-      subtitle="Administrator profile, detection thresholds, agent policy and system information. Controls are interactive for demonstration but are not persisted to any server."
+      subtitle="Manage your account and security configuration."
     >
-      {/* Top right actions */}
-      <div className="mb-5 flex items-center justify-end gap-3">
-        <Button variant="outline" onClick={resetForm}><RotateCcw size={15} /> Reset form</Button>
-        <Button onClick={saveChanges}><Check size={15} /> Save changes</Button>
-      </div>
-
-      {/* Info banner */}
       <div className="mb-6 flex items-center gap-3 rounded-xl border border-aisec-200 bg-aisec-50 px-4 py-3">
-        <Info size={18} className="flex-shrink-0 text-aisec-600" />
+        <ShieldCheck size={18} className="flex-shrink-0 text-aisec-600" />
         <p className="text-sm text-aisec-800">
-          Settings are local to this browser session only. Nothing is written to a backend, and no configuration is pushed to an endpoint.
+          Your account is protected by AI-SEC Identity Management. Profile access is organization-managed; policy controls in this prototype are local only.
         </p>
       </div>
 
-      {/* Two-column layout */}
-      <div className="flex flex-col gap-6 lg:flex-row">
-        {/* Left menu */}
-        <nav className="lg:sticky lg:top-0 lg:w-[280px] lg:flex-shrink-0">
+      <div className="flex flex-col gap-4 lg:flex-row lg:gap-4">
+        <nav aria-label="Settings sections" className="lg:w-[160px] lg:flex-shrink-0">
           <ul className="flex gap-1 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
             {navItems.map((item) => {
               const isActive = item.id === activeNav;
-              const Icon = item.icon;
               return (
                 <li key={item.id} className="flex-shrink-0">
                   <button
+                    type="button"
+                    aria-current={isActive ? 'page' : undefined}
                     onClick={() => setActiveNav(item.id)}
-                    className={`flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition-all lg:w-full ${
+                    className={`flex items-center rounded-xl px-3 py-2.5 text-xs font-medium transition-all lg:w-full ${
                       isActive
                         ? 'bg-white text-aisec-700 shadow-card'
                         : 'text-navy-500 hover:bg-white/60 hover:text-navy-700'
                     }`}
                   >
-                    <Icon size={17} className={isActive ? 'text-aisec-600' : 'text-navy-400'} />
-                    <span className="whitespace-nowrap lg:whitespace-normal">{item.label}</span>
+                    <span className="whitespace-nowrap text-left lg:whitespace-normal">{item.label}</span>
                   </button>
                 </li>
               );
@@ -568,13 +500,10 @@ export default function Settings({ onNavigate }: { onNavigate: (page: PageKey) =
           </ul>
         </nav>
 
-        {/* Right content */}
         <div className="min-w-0 flex-1">
           {renderSection()}
         </div>
       </div>
-
-      <Toast message={toastMessage} visible={toastVisible} />
     </Layout>
   );
 }
