@@ -1,5 +1,6 @@
-// Plain-JavaScript assistant UI adapter. All dynamic text is inserted with textContent.
-// MOCK_MODE lets the UI be reviewed without a running assistant API.
+// Build the assistant page with browser DOM elements instead of React components.
+// The el() helper writes all changing text with textContent so server text stays plain text.
+// MOCK_MODE keeps realistic demo records available while the backend is being built.
 import './assistant.css';
 
 const MOCK_MODE = true;
@@ -232,7 +233,13 @@ export function mountAiAssistant(root, accessToken) {
   function showStatePreview(state) {
     if (state === 'normal') { renderTask(); return; }
     if (state === 'loading') { setLoading(right, 'Analysing recorded security evidence…'); return; }
-    if (state === 'error') { setError(right, 'Preview error: example retry state.', () => showStatePreview('loading')); return; }
+    if (state === 'error') {
+      setError(right, 'Preview error: example retry state.', () => {
+        setLoading(right, 'Retrying the demo analysis…');
+        window.setTimeout(() => { if (!controller.signal.aborted) showStatePreview('normal'); }, 500);
+      });
+      return;
+    }
     if (state === 'empty') { clearRight(); right.append(setEmpty('No matching records', 'This preview shows the empty-results state for the current task.')); return; }
     if (state === 'insufficient') { renderResult(mockInsufficient(activeTask, {})); return; }
   }
