@@ -16,6 +16,8 @@ export default function AIAssistant({ onNavigate }: { onNavigate: (page: PageKey
     let cleanup: (() => void) | undefined;
 
     // The JavaScript module imports its own scoped stylesheet and returns cleanup for its listeners.
+    // Vite loads this plain-JavaScript adapter; TypeScript has no declaration file for it.
+    // @ts-expect-error The JavaScript module is intentionally not part of the TypeScript build.
     void import('@/assistant/assistant.js').then(({ mountAiAssistant }) => {
       if (!cancelled) cleanup = mountAiAssistant(root, accessToken);
     }).catch(() => {

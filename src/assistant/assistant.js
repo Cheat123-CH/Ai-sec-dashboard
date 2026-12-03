@@ -136,7 +136,7 @@ export function mountAiAssistant(root, accessToken) {
   const inFlight = new Set();
   const handlers = [];
   let activeTask = TASKS[0].key;
-  let data = { alerts: [], endpoints: [], quarantine: [] };
+  let data = { alerts: MOCK_DATA.alerts, endpoints: MOCK_DATA.endpoints, quarantine: MOCK_DATA.quarantine };
   let previewState = 'normal';
 
   while (root.firstChild) root.removeChild(root.firstChild);
@@ -221,8 +221,8 @@ export function mountAiAssistant(root, accessToken) {
     const answerLimitations = isObject(result.answer) && Array.isArray(result.answer.limitations) ? result.answer.limitations : [];
     const gaps = [...(Array.isArray(result.missing_fields) ? result.missing_fields.map((field) => `Not recorded: ${field}`) : []), ...(Array.isArray(result.notes) ? result.notes : []), ...answerLimitations];
     if (!gaps.length) return null;
-    const box = el('section', 'ai-assistant-gaps'); box.append(el('h4', '', 'Data gaps'));
-    const list = el('ul'); gaps.forEach((gap) => list.append(el('li', '', gap))); box.append(list); return box;
+    const box = el('section', 'ai-assistant-gaps'); box.append(el('h4', 'ai-assistant-section-title', 'Data gaps'));
+    const list = el('ul', 'ai-assistant-gap-list'); gaps.forEach((gap) => list.append(el('li', 'ai-assistant-gap-item', gap))); box.append(list); return box;
   }
   function renderAnswer(result) {
     if (result.attention) {
@@ -307,7 +307,7 @@ export function mountAiAssistant(root, accessToken) {
     }
     const history = renderHistory(task, key); if (history) right.append(history);
   }
-  function runTask(task, key, params, evidenceTitle, record, scenario = preview.value) {
+  function runTask(task, key, params, evidenceTitle, record, scenario = 'normal') {
     const id = historyId(task, key); if (inFlight.has(id)) return;
     inFlight.add(id); histories.set(id, { state: 'loading', label: key, evidenceTitle, record }); setLoading(right, task === 'explain-alert' ? 'Analysing the recorded alert evidence…' : task === 'endpoint-insights' ? 'Reviewing endpoint status, agent health and alerts…' : task === 'threat-summary' ? 'Summarising recorded security activity…' : 'Reviewing quarantine evidence…');
     api.task(task, params, scenario).then((result) => {
@@ -376,7 +376,7 @@ export function mountAiAssistant(root, accessToken) {
   }
   function renderTask() { tabs.querySelectorAll('button').forEach((button) => button.setAttribute('aria-selected', String(button.dataset.task === activeTask))); if (activeTask === 'explain-alert') renderAlertTask(); else if (activeTask === 'endpoint-insights') renderEndpointTask(); else if (activeTask === 'threat-summary') renderThreatTask(); else renderQuarantineTask(); }
   TASKS.forEach((task) => { const button = el('button', 'ai-assistant-tab'); button.type = 'button'; button.setAttribute('role', 'tab'); button.dataset.task = task.key; button.setAttribute('aria-selected', String(task.key === activeTask)); button.append(icon(task.icon, 'ai-assistant-tab-icon'), el('span', 'ai-assistant-tab-copy')); button.querySelector('.ai-assistant-tab-copy').append(el('strong', '', task.title), el('small', '', task.description)); listen(button, 'click', () => { activeTask = task.key; renderTask(); }); tabs.append(button); });
-  async function loadData() { if (MOCK_MODE) { renderTask(); return; } setLoading(left, 'Loading security records…'); try { const result = await api.data(); data = { alerts: Array.isArray(result.alerts) ? result.alerts : [], endpoints: Array.isArray(result.endpoints) ? result.endpoints : [], quarantine: Array.isArray(result.quarantine) ? result.quarantine : [] }; renderTask(); } catch (error) { setError(right, error instanceof Error ? error.message : 'Could not load assistant records.', () => loadData()); } }
+  async function loadData() { if (MOCK_MODE) { data = { alerts: MOCK_DATA.alerts, endpoints: MOCK_DATA.endpoints, quarantine: MOCK_DATA.quarantine }; renderTask(); return; } setLoading(left, 'Loading security records…'); try { const result = await api.data(); data = { alerts: Array.isArray(result.alerts) ? result.alerts : [], endpoints: Array.isArray(result.endpoints) ? result.endpoints : [], quarantine: Array.isArray(result.quarantine) ? result.quarantine : [] }; renderTask(); } catch (error) { setError(right, error instanceof Error ? error.message : 'Could not load assistant records.', () => loadData()); } }
   void loadData();
   return () => { controller.abort(); handlers.forEach((remove) => remove()); clear(root); root.className = ''; };
 }

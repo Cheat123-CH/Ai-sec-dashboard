@@ -18,7 +18,7 @@
 .ai-assistant-tab:focus-visible, .ai-assistant-record-button:focus-visible, .ai-assistant-submit:focus-visible, .ai-assistant-retry:focus-visible { outline: 2px solid #2684d9; outline-offset: 2px; }
 
 /* Two-column workspace: independent record list and results panel. */
-.ai-assistant-layout { display: grid; grid-template-columns: minmax(250px, 350px) minmax(0, 1fr); align-items: start; gap: 1rem; min-width: 0; }
+.ai-assistant-workspace { display: grid; grid-template-columns: minmax(250px, 350px) minmax(0, 1fr); align-items: start; gap: 1rem; min-width: 0; }
 .ai-assistant-left, .ai-assistant-right { min-width: 0; }
 .ai-assistant-left { display: flex; max-height: min(70vh, 760px); flex-direction: column; gap: .65rem; overflow: hidden; border: 1px solid #dce3ed; border-radius: .75rem; padding: 1rem; background: #fff; box-shadow: 0 1px 3px rgb(15 23 42 / 5%); }
 .ai-assistant-panel-title { margin: 0; color: #243247; font-size: .9rem; font-weight: 700; }
@@ -27,11 +27,11 @@
 .ai-assistant-record-button:hover { border-color: #abc9e9; background: #f7faff; }
 .ai-assistant-record-button[aria-pressed="true"], .ai-assistant-record-button.ai-assistant-selected { border-color: #68a5e5; background: #edf6ff; box-shadow: inset 3px 0 #2878c7; }
 .ai-assistant-record-title { overflow: hidden; max-width: 100%; color: #475569; font-size: .8rem; text-overflow: ellipsis; white-space: nowrap; }
-.ai-assistant-record-button small { color: #718096; font-size: .7rem; }
+.ai-assistant-record-meta { color: #718096; font-size: .7rem; }
 .ai-assistant-empty { margin: 0; padding: 1.25rem .5rem; color: #64748b; font-size: .8rem; text-align: center; }
 
 /* Shared controls and wrapping filters. */
-.ai-assistant-label { display: block; margin: .2rem 0 .1rem; color: #64748b; font-size: .72rem; font-weight: 600; }
+.ai-assistant-filter-label { display: block; margin: .2rem 0 .1rem; color: #64748b; font-size: .72rem; font-weight: 600; }
 .ai-assistant-input, .ai-assistant-select { width: 100%; min-width: 0; min-height: 2.45rem; border: 1px solid #cbd5e1; border-radius: .5rem; padding: .5rem .65rem; background: #fff; color: #334155; font-size: .8rem; }
 .ai-assistant-input::placeholder { color: #94a3b8; }
 .ai-assistant-input:focus, .ai-assistant-select:focus { border-color: #5da0e3; outline: 2px solid rgb(93 160 227 / 20%); }
@@ -52,7 +52,6 @@
 .ai-assistant-field-row { display: contents; }
 .ai-assistant-field-label { color: #718096; font-size: .74rem; font-weight: 600; }
 .ai-assistant-field-value { min-width: 0; margin: 0; color: #334155; font-size: .8rem; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
-.ai-assistant-answer-title { margin: 0; color: #1e3a5f; font-size: 1rem; font-weight: 700; }
 .ai-assistant-ai-label { display: inline-block; margin: .35rem 0 .9rem; border-radius: 999px; padding: .2rem .55rem; background: #edf6ff; color: #205a91; font-size: .68rem; font-weight: 700; }
 .ai-assistant-answer-heading { margin: .8rem 0 .3rem; color: #334155; font-size: .78rem; font-weight: 700; }
 .ai-assistant-answer-text, .ai-assistant-overview { margin: .2rem 0; color: #334155; font-size: .84rem; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -63,7 +62,6 @@
 .ai-assistant-highlight-list p { margin: .2rem 0; }
 .ai-assistant-cited { margin: .2rem 0 0; color: #68778b; font-size: .7rem; line-height: 1.5; overflow-wrap: anywhere; }
 .ai-assistant-cited strong { color: #59677a; }
-.ai-assistant-rating { display: inline-block; margin: .1rem 0 .3rem; border: 1px solid #f4d28a; border-radius: 999px; padding: .25rem .6rem; background: #fff7df; color: #8a4b08; font-size: .72rem; font-weight: 700; }
 .ai-assistant-gaps { margin-top: 1rem; border-top: 1px solid #e7ebf0; padding-top: .75rem; }
 .ai-assistant-gaps .ai-assistant-section-title { color: #64748b; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; }
 .ai-assistant-gap-list { color: #68778b; font-size: .74rem; }
@@ -92,7 +90,7 @@
 
 @media (max-width: 800px) {
   .ai-assistant-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ai-assistant-layout { grid-template-columns: minmax(0, 1fr); }
+  .ai-assistant-workspace { grid-template-columns: minmax(0, 1fr); }
   .ai-assistant-left { max-height: 22rem; }
   .ai-assistant-filter-bar { align-items: stretch; }
 }
