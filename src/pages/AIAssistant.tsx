@@ -14,6 +14,11 @@ export default function AIAssistant({ onNavigate }: { onNavigate: (page: PageKey
 
     let cancelled = false;
     let cleanup: (() => void) | undefined;
+    const scrollFrame = window.requestAnimationFrame(() => {
+      const pageScroller = root.closest('main');
+      if (pageScroller) pageScroller.scrollTo({ top: 0, behavior: 'auto' });
+      else window.scrollTo({ top: 0, behavior: 'auto' });
+    });
 
     // The JavaScript module imports its own scoped stylesheet and returns cleanup for its listeners.
     // Vite loads this plain-JavaScript adapter; TypeScript has no declaration file for it.
@@ -26,6 +31,7 @@ export default function AIAssistant({ onNavigate }: { onNavigate: (page: PageKey
 
     return () => {
       cancelled = true;
+      window.cancelAnimationFrame(scrollFrame);
       cleanup?.();
       if (root) root.replaceChildren();
     };

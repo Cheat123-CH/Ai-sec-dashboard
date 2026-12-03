@@ -3,19 +3,24 @@
 import './assistant.css';
 
 const MOCK_MODE = true;
-const API = {
-  data: '/api/ai/data',
-  'explain-alert': '/api/ai/explain-alert',
-  'endpoint-insights': '/api/ai/endpoint-insights',
-  'threat-summary': '/api/ai/threat-summary',
-  'quarantine-guidance': '/api/ai/quarantine-guidance',
-};
 const TASKS = [
   { key: 'explain-alert', title: 'Explain Security Alert', description: 'Why an alert was triggered and its supporting evidence.', icon: 'shield' },
   { key: 'endpoint-insights', title: 'Endpoint Security Insights', description: 'Endpoint status, agent health and relevant alerts.', icon: 'monitor' },
   { key: 'threat-summary', title: 'Threat Activity Summary', description: 'Recorded security activity for a selected period.', icon: 'activity' },
   { key: 'quarantine-guidance', title: 'Quarantine & Restoration Guidance', description: 'Quarantine evidence and restoration considerations.', icon: 'archive' },
 ];
+const SEVERITY_CLASSES = {
+  critical: 'ai-assistant-severity-critical',
+  high: 'ai-assistant-severity-high',
+  medium: 'ai-assistant-severity-medium',
+  low: 'ai-assistant-severity-low',
+  info: 'ai-assistant-severity-info',
+};
+const ATTENTION_CLASSES = {
+  high: 'ai-assistant-attention-high',
+  elevated: 'ai-assistant-attention-elevated',
+  low: 'ai-assistant-attention-low',
+};
 const HEALTH = ['All', 'Healthy', 'Needs Attention', 'Critical', 'Offline'];
 const MOCK_DATA = {
   evidence_source: 'demo',
@@ -109,10 +114,15 @@ function dateLabel(value) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) || String(value).startsWith('Demo') ? String(value || 'Date not recorded') : date.toLocaleString(undefined, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
+function severityClass(value) {
+  const key = String(value || 'info').toLowerCase();
+  return `ai-assistant-severity ${SEVERITY_CLASSES[key] || SEVERITY_CLASSES.info}`;
+}
 function appendText(parent, tag, className, value) { const node = el(tag, className, value); parent.append(node); return node; }
-function fieldList(record) {
+function fieldList(record, excluded = []) {
   const dl = el('dl', 'ai-assistant-field-list');
   Object.entries(record || {}).forEach(([key, value]) => {
+    if (excluded.includes(key)) return;
     if (value === null || value === undefined || value === '') return;
     const row = el('div', 'ai-assistant-field-row');
     row.append(el('dt', 'ai-assistant-field-label', key.replace(/([A-Z])/g, ' $1')));
@@ -137,7 +147,6 @@ export function mountAiAssistant(root, accessToken) {
   const handlers = [];
   let activeTask = TASKS[0].key;
   let data = { alerts: MOCK_DATA.alerts, endpoints: MOCK_DATA.endpoints, quarantine: MOCK_DATA.quarantine };
-  let previewState = 'normal';
 
   while (root.firstChild) root.removeChild(root.firstChild);
   root.className = 'ai-assistant-root';
@@ -145,12 +154,24 @@ export function mountAiAssistant(root, accessToken) {
   shell.setAttribute('aria-label', 'AI Security Assistant');
   const intro = el('div', 'ai-assistant-intro');
   const introText = el('div', 'ai-assistant-intro-copy');
-  introText.append(el('h2', '', 'AI Security Assistant'), el('p', '', 'Uses only recorded security data. It offers interpretation and suggestions for you to review, and cannot approve restoration, release or delete files, or change any endpoint.'));
+  introText.append(el('h2', 'ai-assistant-intro-title', 'AI Security Assistant'), el('p', 'ai-assistant-intro-text', 'Uses only recorded security data. It offers interpretation and suggestions for you to review, and cannot approve restoration, release or delete files, or change any endpoint.'));
   intro.append(icon('shield', 'ai-assistant-intro-icon'), introText, el('span', 'ai-assistant-demo-badge', 'Demo data'));
+  if (MOCK_MODE) {
+    const previewTools = el('div', 'ai-assistant-preview-tools');
+    const stateSelect = makeSelect(
+      [['normal', 'Normal'], ['loading', 'Loading'], ['error', 'Error'], ['empty', 'Empty'], ['insufficient', 'Insufficient evidence']],
+      'Preview assistant state',
+    );
+    const previewButton = el('button', 'ai-assistant-preview-button', 'Preview state');
+    previewButton.type = 'button';
+    listen(previewButton, 'click', () => showStatePreview(stateSelect.value));
+    previewTools.append(stateSelect, previewButton);
+    intro.append(previewTools);
+  }
   const tabs = el('div', 'ai-assistant-tabs'); tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Assistant options');
   const workspace = el('div', 'ai-assistant-workspace');
   const left = el('aside', 'ai-assistant-left'); left.setAttribute('aria-label', 'Task records');
-  const right = el('main', 'ai-assistant-right'); right.setAttribute('aria-live', 'polite');
+  const right = el('main', 'ai-assistant-right'); right.id = 'ai-assistant-tabpanel'; right.setAttribute('role', 'tabpanel'); right.setAttribute('aria-live', 'polite');
   workspace.append(left, right);
   shell.append(intro, tabs, workspace);
   root.append(shell);
@@ -162,14 +183,14 @@ export function mountAiAssistant(root, accessToken) {
     clear(target);
     const card = el('section', 'ai-assistant-error'); card.setAttribute('role', 'alert');
     card.append(icon('alert', 'ai-assistant-state-icon'), el('div', 'ai-assistant-error-copy'));
-    card.querySelector('.ai-assistant-error-copy').append(el('h3', '', 'The AI analysis could not be generated'), el('p', '', message));
+    card.querySelector('.ai-assistant-error-copy').append(el('h3', 'ai-assistant-error-title', 'The AI analysis could not be generated'), el('p', 'ai-assistant-error-message', message));
     if (retry) { const button = el('button', 'ai-assistant-retry', 'Retry'); button.type = 'button'; listen(button, 'click', retry); card.append(button); }
     target.append(card);
   }
-  function setLoading(target, label) { clear(target); const status = el('div', 'ai-assistant-loading'); status.setAttribute('role', 'status'); status.append(el('span', 'ai-assistant-spinner'), el('p', '', label)); target.append(status); }
+  function setLoading(target, label) { clear(target); const status = el('div', 'ai-assistant-loading'); status.setAttribute('role', 'status'); status.append(el('span', 'ai-assistant-spinner'), el('p', 'ai-assistant-loading-text', label)); target.append(status); }
   function setEmpty(title, explanation, iconName = 'shield') {
     const box = el('div', 'ai-assistant-empty-state');
-    box.append(icon(iconName, 'ai-assistant-empty-icon'), el('h3', '', title), el('p', '', explanation));
+    box.append(icon(iconName, 'ai-assistant-empty-icon'), el('h3', 'ai-assistant-empty-title', title), el('p', 'ai-assistant-empty-text', explanation));
     return box;
   }
   function apiError(status, body) {
@@ -178,11 +199,18 @@ export function mountAiAssistant(root, accessToken) {
     return isObject(body) && isObject(body.error) && typeof body.error.message === 'string' ? body.error.message : `The AI Assistant returned an error (HTTP ${status}).`;
   }
   const api = {
+    paths: {
+      data: '/api/ai/data',
+      'explain-alert': '/api/ai/explain-alert',
+      'endpoint-insights': '/api/ai/endpoint-insights',
+      'threat-summary': '/api/ai/threat-summary',
+      'quarantine-guidance': '/api/ai/quarantine-guidance',
+    },
     async request(route, options = {}) {
       if (MOCK_MODE) {
         await new Promise((resolve) => setTimeout(resolve, options.mockDelay ?? 350));
         if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
-        if (route === API.data) return { evidence_source: 'demo', alerts: data.alerts, endpoints: data.endpoints, quarantine: data.quarantine };
+        if (route === api.paths.data) return { evidence_source: 'demo', alerts: data.alerts, endpoints: data.endpoints, quarantine: data.quarantine };
         if (options.mockScenario === 'error') throw Object.assign(new Error('Demo error: the assistant service is temporarily unavailable.'), { retryable: true });
         if (options.mockScenario === 'insufficient') return mockInsufficient(options.task, options.params);
         return mockResult(options.task, options.params);
@@ -193,8 +221,8 @@ export function mountAiAssistant(root, accessToken) {
       if (!response.ok) throw Object.assign(new Error(apiError(response.status, body)), { status: response.status, retryable: response.status >= 500 || response.status === 429 });
       return body;
     },
-    data() { return this.request(API.data); },
-    task(task, params, mockScenario) { return this.request(API[task], { method: 'POST', task, params, body: params, mockScenario }); },
+    data() { return this.request(this.paths.data); },
+    task(task, params, mockScenario) { return this.request(this.paths[task], { method: 'POST', task, params, body: params, mockScenario }); },
   };
   function mockInsufficient(task, params) {
     const common = { task, status: 'insufficient_evidence', format: task === 'explain-alert' ? 'alert' : task === 'quarantine-guidance' ? 'quarantine' : 'briefing', subject: { type: 'demo', ids: [], label: 'Demo selection' }, evidence_source: 'demo', recorded_evidence: {}, missing_fields: ['supporting evidence'], notes: [], attention: null, generated_at: new Date().toISOString(), answer: null, model: null, provider: null, fallback_reason: null, insufficient_reason: 'The mock scenario has no supporting evidence, so no AI analysis is generated.' };
@@ -202,8 +230,10 @@ export function mountAiAssistant(root, accessToken) {
     return common;
   }
   function showStatePreview(state) {
-    if (state === 'loading') { setLoading(right, 'Analysing the recorded alert evidence…'); return; }
+    if (state === 'normal') { renderTask(); return; }
+    if (state === 'loading') { setLoading(right, 'Analysing recorded security evidence…'); return; }
     if (state === 'error') { setError(right, 'Preview error: example retry state.', () => showStatePreview('loading')); return; }
+    if (state === 'empty') { clearRight(); right.append(setEmpty('No matching records', 'This preview shows the empty-results state for the current task.')); return; }
     if (state === 'insufficient') { renderResult(mockInsufficient(activeTask, {})); return; }
   }
 
@@ -213,9 +243,9 @@ export function mountAiAssistant(root, accessToken) {
     heading.append(icon(iconName, 'ai-assistant-section-icon'), el('h3', 'ai-assistant-section-title', title));
     section.append(heading); return section;
   }
-  function renderRecorded(title, record) {
+  function renderRecorded(title, record, excluded = []) {
     const section = cardSection('ai-assistant-recorded', title, 'archive');
-    section.append(fieldList(record)); return section;
+    section.append(fieldList(record, excluded)); return section;
   }
   function renderDataGaps(result) {
     const answerLimitations = isObject(result.answer) && Array.isArray(result.answer.limitations) ? result.answer.limitations : [];
@@ -226,10 +256,10 @@ export function mountAiAssistant(root, accessToken) {
   }
   function renderAnswer(result) {
     if (result.attention) {
-      const box = el('section', `ai-assistant-attention ai-assistant-attention-${result.attention.level}`);
+      const box = el('section', `ai-assistant-attention ${ATTENTION_CLASSES[result.attention.level]}`);
       box.append(icon('alert', 'ai-assistant-state-icon'), el('div', 'ai-assistant-attention-copy'));
-      const copy = box.querySelector('.ai-assistant-attention-copy'); copy.append(el('h3', '', result.attention.label));
-      const reasons = el('ul'); result.attention.reasons.forEach((reason) => reasons.append(el('li', '', reason))); copy.append(reasons); right.append(box);
+      const copy = box.querySelector('.ai-assistant-attention-copy'); copy.append(el('h3', 'ai-assistant-attention-title', result.attention.label));
+      const reasons = el('ul', 'ai-assistant-attention-reasons'); result.attention.reasons.forEach((reason) => reasons.append(el('li', 'ai-assistant-attention-reason', reason))); copy.append(reasons); right.append(box);
     }
     const card = cardSection('ai-assistant-answer', result.format === 'briefing' ? 'AI briefing' : 'AI analysis', 'activity');
     card.append(el('p', 'ai-assistant-ai-label', 'AI-generated · verify before acting'));
@@ -237,15 +267,15 @@ export function mountAiAssistant(root, accessToken) {
     if (result.format === 'alert') {
       card.append(el('h4', 'ai-assistant-answer-heading', 'Summary'), el('p', 'ai-assistant-answer-text', answer.summary));
       card.append(el('h4', 'ai-assistant-answer-heading', 'Why this alert was triggered'), el('p', 'ai-assistant-answer-text', answer.trigger.intro));
-      const points = el('ul', 'ai-assistant-point-list'); answer.trigger.points.forEach((point) => { const li = el('li'); li.append(el('strong', '', `${point.label}: `), document.createTextNode(point.detail)); renderCitations(li, point.sources); points.append(li); }); card.append(points);
-      card.append(el('h4', 'ai-assistant-answer-heading', 'Risk assessment'), el('span', `ai-assistant-severity ai-assistant-severity-${answer.risk.concern}`, answer.risk.concern), el('p', 'ai-assistant-answer-text', `${answer.risk.headline}. ${answer.risk.assessment}`));
+      const points = el('ul', 'ai-assistant-point-list'); answer.trigger.points.forEach((point) => { const li = el('li', 'ai-assistant-point-item'); li.append(el('strong', 'ai-assistant-point-label', `${point.label}: `), document.createTextNode(point.detail)); renderCitations(li, point.sources); points.append(li); }); card.append(points);
+      card.append(el('h4', 'ai-assistant-answer-heading', 'Risk assessment'), el('span', severityClass(answer.risk.concern), answer.risk.concern), el('p', 'ai-assistant-answer-text', `${answer.risk.headline}. ${answer.risk.assessment}`));
     } else if (result.format === 'quarantine') {
       card.append(el('h4', 'ai-assistant-answer-heading', 'Summary'), el('p', 'ai-assistant-answer-text', answer.summary), el('h4', 'ai-assistant-answer-heading', 'Restoration assessment'), el('span', 'ai-assistant-status-badge', answer.restoration.rating), el('p', 'ai-assistant-answer-text', answer.restoration.assessment));
-      const points = el('ul', 'ai-assistant-point-list'); answer.considerations.forEach((point) => { const li = el('li'); li.append(el('strong', '', `${point.label}: `), document.createTextNode(point.detail)); renderCitations(li, point.sources); points.append(li); });
+      const points = el('ul', 'ai-assistant-point-list'); answer.considerations.forEach((point) => { const li = el('li', 'ai-assistant-point-item'); li.append(el('strong', 'ai-assistant-point-label', `${point.label}: `), document.createTextNode(point.detail)); renderCitations(li, point.sources); points.append(li); });
       card.append(el('h4', 'ai-assistant-answer-heading', 'Administrator considerations'), points, el('h4', 'ai-assistant-answer-heading', 'Final recommendation'), el('p', 'ai-assistant-answer-text', answer.recommendation));
     } else {
       card.append(el('p', 'ai-assistant-overview', answer.overview), el('h4', 'ai-assistant-answer-heading', result.task === 'endpoint-insights' ? 'Security status' : 'Notable security activity'));
-      const highlights = el('ul', 'ai-assistant-highlight-list'); answer.highlights.forEach((item) => { const li = el('li'); li.append(el('div', 'ai-assistant-highlight-heading', el('strong', '', item.title))); li.append(el('span', `ai-assistant-severity ai-assistant-severity-${item.concern}`, item.concern), el('p', 'ai-assistant-answer-text', item.detail)); renderCitations(li, item.sources); highlights.append(li); });
+      const highlights = el('ul', 'ai-assistant-highlight-list'); answer.highlights.forEach((item) => { const li = el('li', 'ai-assistant-highlight-item'); const heading = el('div', 'ai-assistant-highlight-heading'); heading.append(el('strong', 'ai-assistant-highlight-title', item.title)); li.append(heading); li.append(el('span', severityClass(item.concern), item.concern), el('p', 'ai-assistant-answer-text', item.detail)); renderCitations(li, item.sources); highlights.append(li); });
       card.append(highlights, el('h4', 'ai-assistant-answer-heading', 'Overall assessment'), el('p', 'ai-assistant-answer-text', answer.assessment));
     }
     const gaps = renderDataGaps(result); if (gaps) card.append(gaps);
@@ -257,16 +287,96 @@ export function mountAiAssistant(root, accessToken) {
     const line = el('p', 'ai-assistant-cited'); line.append(el('strong', '', 'Recorded: '));
     line.append(document.createTextNode(sources.map((source) => `${source.path} = ${source.value}`).join(' · '))); target.append(line);
   }
-  function renderResult(result, evidenceTitle, record) {
+  function renderQuarantineContext(record) {
+    const section = cardSection('ai-assistant-quarantine-context', 'Restore request context', 'archive');
+    const missing = ['file', 'path', 'endpoint', 'threat', 'threatType', 'severity', 'status', 'hash']
+      .filter((field) => record[field] === null || record[field] === undefined || record[field] === '' || (Array.isArray(record[field]) && record[field].length === 0));
+    if (record.status === 'Request Restore') {
+      section.append(el('p', 'ai-assistant-restore-requester', `Restore requested by ${record.requester || 'Requester not recorded'}`));
+      section.append(el('p', 'ai-assistant-restore-reason', record.restoreReason || 'No reason was given.'));
+      section.append(el('p', 'ai-assistant-restore-note', 'The requester’s reason is a claim and has not been verified.'));
+    } else {
+      section.append(el('p', 'ai-assistant-muted', 'No pending restore request is recorded.'));
+    }
+    if (Array.isArray(record.restorationHistory) && record.restorationHistory.length) {
+      section.append(el('h4', 'ai-assistant-history-title', 'Record history'));
+      const history = el('ol', 'ai-assistant-record-history');
+      record.restorationHistory.forEach((entry) => {
+        history.append(el('li', 'ai-assistant-record-history-item', `${dateLabel(entry.at)} · ${entry.action} · ${entry.by}`));
+      });
+      section.append(history);
+    } else {
+      section.append(el('p', 'ai-assistant-muted', 'No restoration history is recorded.'));
+    }
+    const missingBox = el('div', 'ai-assistant-missing-fields');
+    missingBox.append(el('h4', 'ai-assistant-section-title', 'Missing recorded fields'));
+    missingBox.append(el('p', 'ai-assistant-missing-fields-value', missing.length ? missing.join(', ') : 'None'));
+    section.append(missingBox);
+    return section;
+  }
+  function renderEndpointRows(endpoints) {
+    const section = cardSection('ai-assistant-recorded', 'Selected endpoint evidence', 'monitor');
+    const table = el('table', 'ai-assistant-endpoint-table');
+    const head = el('thead', 'ai-assistant-endpoint-table-head');
+    const headingRow = el('tr', 'ai-assistant-endpoint-table-row');
+    ['Endpoint', 'Department', 'Agent health', 'Open alerts'].forEach((label) => headingRow.append(el('th', 'ai-assistant-endpoint-table-heading', label)));
+    head.append(headingRow);
+    const body = el('tbody', 'ai-assistant-endpoint-table-body');
+    endpoints.forEach((endpoint) => {
+      const row = el('tr', 'ai-assistant-endpoint-table-row');
+      [endpoint.hostname, endpoint.department, endpoint.agentHealth, endpoint.openAlerts].forEach((value) => row.append(el('td', 'ai-assistant-endpoint-table-cell', value ?? 'Not recorded')));
+      body.append(row);
+    });
+    table.append(head, body); section.append(table); return section;
+  }
+  function renderThreatEvidence(record) {
+    const section = cardSection('ai-assistant-recorded', 'Recorded activity', 'activity');
+    const period = record.period || {};
+    section.append(el('p', 'ai-assistant-preview-summary', `Period: ${dateLabel(period.from)} – ${dateLabel(period.to)}`));
+    const scope = record.scope || {};
+    const department = scope.department && scope.department !== 'All' ? scope.department : 'All departments';
+    const endpoints = Array.isArray(scope.endpoints) && scope.endpoints.length ? scope.endpoints.join(', ') : 'All endpoints';
+    section.append(el('p', 'ai-assistant-preview-scope', `Scope: ${department} · ${endpoints}`));
+    const counts = record.counts || {};
+    section.append(el('p', 'ai-assistant-preview-summary', `Recorded alerts: ${counts.alerts ?? 0} · Recorded events: ${counts.events ?? 0}`));
+    if (Array.isArray(record.alerts) && record.alerts.length) {
+      const list = el('ul', 'ai-assistant-preview-alerts');
+      record.alerts.slice(0, 6).forEach((item) => {
+        const row = el('li', 'ai-assistant-preview-alert');
+        row.append(el('span', severityClass(item.severity), item.severity || 'Recorded'));
+        row.append(el('span', 'ai-assistant-preview-alert-title', item.title || item.id || 'Alert title not recorded'));
+        row.append(el('span', 'ai-assistant-preview-alert-endpoint', item.endpoint || 'Endpoint not recorded'));
+        list.append(row);
+      });
+      section.append(list);
+    } else {
+      section.append(el('p', 'ai-assistant-muted', 'No alert records are available for this period and scope.'));
+    }
+    return section;
+  }
+  function appendHistory(task, key) {
+    const history = renderHistory(task, key);
+    if (history) right.append(history);
+  }
+  function renderResult(result, evidenceTitle, record, task, key) {
     clear(right);
-    if (evidenceTitle && record) right.append(renderRecorded(evidenceTitle, record));
+    if (evidenceTitle && record) {
+      const excluded = task === 'quarantine-guidance' ? ['restorationHistory', 'restoreReason', 'requester'] : [];
+      if (task === 'endpoint-insights' && Array.isArray(record.endpoints)) right.append(renderEndpointRows(record.endpoints));
+      else if (task === 'threat-summary') right.append(renderThreatEvidence(record));
+      else right.append(renderRecorded(evidenceTitle, record, excluded));
+      if (task === 'quarantine-guidance') right.append(renderQuarantineContext(record));
+    }
     if (result.status === 'insufficient_evidence') {
       const card = cardSection('ai-assistant-insufficient', 'Not enough recorded data to analyse', 'alert');
-      card.append(el('p', '', `${result.insufficient_reason} No AI request was made.`));
+      card.append(el('p', 'ai-assistant-insufficient-message', `${result.insufficient_reason} No AI request was made.`));
       if (result.missing_fields.length) card.append(el('p', 'ai-assistant-muted', `Missing: ${result.missing_fields.join(', ')}`));
-      right.append(card); return;
+      right.append(card);
+      if (task) appendHistory(task, key);
+      return;
     }
     renderAnswer(result);
+    if (task) appendHistory(task, key);
   }
   function renderHistory(task, key) {
     const matches = [...histories.entries()].filter(([id]) => id.startsWith(`${task}:`) && !id.endsWith(':loading'));
@@ -274,48 +384,78 @@ export function mountAiAssistant(root, accessToken) {
     const box = el('section', 'ai-assistant-history'); box.append(el('h3', 'ai-assistant-history-title', 'Recent analyses'));
     const list = el('div', 'ai-assistant-history-list');
     matches.slice(-5).reverse().forEach(([id, entry]) => {
-      const button = el('button', `ai-assistant-history-item${id === historyId(task, key) ? ' is-active' : ''}`);
-      button.type = 'button'; button.append(el('span', '', entry.label || id.split(':').slice(1).join(':')), el('small', '', entry.state === 'done' ? 'View result' : entry.state));
-      listen(button, 'click', () => { if (entry.state === 'done') renderResult(entry.result, entry.evidenceTitle, entry.record); else showStatePreview(entry.state); });
+      const entryKey = id.slice(`${task}:`.length);
+      const button = el('button', `ai-assistant-history-item${id === historyId(task, key) ? ' ai-assistant-is-active' : ''}`);
+      button.type = 'button'; button.append(el('span', 'ai-assistant-history-label', entry.label || entryKey), el('small', 'ai-assistant-history-state', entry.state === 'done' ? 'View result' : entry.state));
+      listen(button, 'click', () => {
+        if (entry.state === 'done') renderResult(entry.result, entry.evidenceTitle, entry.record, task, entryKey);
+        else if (entry.state === 'error') {
+          setError(right, entry.message, () => runTask(task, entryKey, entry.params, entry.evidenceTitle, entry.record, entry.scenario));
+          appendHistory(task, entryKey);
+        } else showStatePreview(entry.state);
+      });
       list.append(button);
     });
     box.append(list); return box;
   }
   function clearLeft() { clear(left); }
   function clearRight() { clear(right); }
-  function selectRecordButton(record, task, list, draw) {
+  function selectRecordButton(record, task, list, draw, onSelect) {
     const button = el('button', 'ai-assistant-record-button'); button.type = 'button'; button.setAttribute('aria-pressed', String(record.id === list.dataset.selected));
-    const top = el('span', 'ai-assistant-record-top'); top.append(el('span', 'ai-assistant-record-id', record.id), el('span', `ai-assistant-severity ai-assistant-severity-${String(record.severity || 'info').toLowerCase()}`, record.severity || record.status || 'Recorded'));
+    button.dataset.task = task; button.dataset.recordId = record.id;
+    const top = el('span', 'ai-assistant-record-top'); top.append(el('span', 'ai-assistant-record-id', record.id), el('span', severityClass(record.severity), record.severity || record.status || 'Recorded'));
+    const prior = histories.get(historyId(task, record.id));
+    if (prior?.state === 'done') top.append(el('span', 'ai-assistant-record-analysis', 'Analysis available'));
     button.append(top, el('strong', 'ai-assistant-record-title', record.title || record.hostname || record.file || 'Untitled record'));
     const details = task === 'explain-alert' ? `${record.endpoint || 'Endpoint not recorded'} · ${dateLabel(record.detected)}` : task === 'endpoint-insights' ? `${record.department || 'Department not recorded'} · ${record.agentHealth || 'Health not recorded'}` : `${record.endpoint || 'Endpoint not recorded'} · ${record.status || ''}`;
     button.append(el('small', 'ai-assistant-record-meta', details));
-    listen(button, 'click', () => { list.dataset.selected = record.id; draw(); showSelected(task, record); });
+    listen(button, 'click', () => { list.dataset.selected = record.id; if (onSelect) onSelect(); draw(); showSelected(task, record); });
     return button;
+  }
+  function updateHistoryIndicators() {
+    root.querySelectorAll('.ai-assistant-record-button').forEach((button) => {
+      const state = histories.get(historyId(button.dataset.task, button.dataset.recordId));
+      const current = button.querySelector('.ai-assistant-record-analysis');
+      if (state?.state === 'done' && !current) {
+        button.querySelector('.ai-assistant-record-top').append(el('span', 'ai-assistant-record-analysis', 'Analysis available'));
+      } else if (state?.state !== 'done' && current) {
+        current.remove();
+      }
+    });
   }
   function showSelected(task, record) {
     const recordTitle = task === 'explain-alert' ? 'Recorded evidence' : task === 'endpoint-insights' ? 'Recorded endpoint data' : 'Recorded quarantine evidence';
-    clearRight(); right.append(renderRecorded(recordTitle, record));
+    clearRight();
     const key = record.id;
     const previous = histories.get(historyId(task, key));
-    if (previous?.state === 'done') renderResult(previous.result, recordTitle, record);
+    if (previous?.state === 'done') renderResult(previous.result, recordTitle, record, task, key);
     else if (previous?.state === 'loading') setLoading(right, 'Analysing recorded security evidence…');
-    else if (previous?.state === 'error') setError(right, previous.message, () => runTask(task, key, task === 'explain-alert' ? { alertId: key } : task === 'endpoint-insights' ? { endpointIds: [key] } : { quarantineId: key }, recordTitle, record));
-    else right.append(setEmpty(task === 'explain-alert' ? 'Select an alert to explain' : task === 'endpoint-insights' ? 'Select an endpoint to analyse' : 'Select a quarantine record', 'Choose a recorded item to review its evidence, then generate an AI analysis.', task === 'endpoint-insights' ? 'monitor' : task === 'quarantine-guidance' ? 'archive' : 'shield'));
+    else if (previous?.state === 'error') {
+      setError(right, previous.message, () => runTask(task, key, previous.params, recordTitle, record, previous.scenario));
+      appendHistory(task, key);
+    } else {
+      const excluded = task === 'quarantine-guidance' ? ['restorationHistory', 'restoreReason', 'requester'] : [];
+      right.append(renderRecorded(recordTitle, record, excluded));
+      if (task === 'quarantine-guidance') right.append(renderQuarantineContext(record));
+      right.append(setEmpty(task === 'explain-alert' ? 'Select an alert to explain' : task === 'endpoint-insights' ? 'Select an endpoint to analyse' : 'Select a quarantine record', 'Choose a recorded item to review its evidence, then generate an AI analysis.', task === 'endpoint-insights' ? 'monitor' : task === 'quarantine-guidance' ? 'archive' : 'shield'));
+    }
     if (task !== 'threat-summary') {
-      const action = el('button', 'ai-assistant-submit', task === 'explain-alert' ? 'Explain Security Alert' : task === 'endpoint-insights' ? 'Generate Insights' : 'Get Guidance'); action.type = 'button';
+      const action = el('button', 'ai-assistant-submit', previous?.state === 'done' ? 'Regenerate analysis' : task === 'explain-alert' ? 'Explain Security Alert' : task === 'endpoint-insights' ? 'Generate Insights' : 'Get Guidance'); action.type = 'button';
       listen(action, 'click', () => runTask(task, key, task === 'explain-alert' ? { alertId: key } : task === 'endpoint-insights' ? { endpointIds: [key] } : { quarantineId: key }, recordTitle, record)); right.append(action);
     }
-    const history = renderHistory(task, key); if (history) right.append(history);
+    if (previous?.state !== 'done' && previous?.state !== 'error') appendHistory(task, key);
   }
   function runTask(task, key, params, evidenceTitle, record, scenario = 'normal') {
     const id = historyId(task, key); if (inFlight.has(id)) return;
-    inFlight.add(id); histories.set(id, { state: 'loading', label: key, evidenceTitle, record }); setLoading(right, task === 'explain-alert' ? 'Analysing the recorded alert evidence…' : task === 'endpoint-insights' ? 'Reviewing endpoint status, agent health and alerts…' : task === 'threat-summary' ? 'Summarising recorded security activity…' : 'Reviewing quarantine evidence…');
+    const label = task === 'threat-summary' ? `${params.from.slice(0, 10)} – ${params.to.slice(0, 10)}` : Array.isArray(record?.endpoints) ? `${record.endpoints.length} endpoints` : record?.hostname || record?.id || record?.file || key;
+    inFlight.add(id); histories.set(id, { state: 'loading', label, evidenceTitle, record, params, scenario }); updateHistoryIndicators();
+    setLoading(right, task === 'explain-alert' ? 'Analysing the recorded alert evidence…' : task === 'endpoint-insights' ? 'Reviewing endpoint status, agent health and alerts…' : task === 'threat-summary' ? 'Summarising recorded security activity…' : 'Reviewing quarantine evidence…');
     api.task(task, params, scenario).then((result) => {
       if (!validateEnvelope(result, task)) throw new Error('Unexpected response: the server response did not match the expected assistant result.');
-      histories.set(id, { state: 'done', label: key, evidenceTitle, record, result }); renderResult(result, evidenceTitle, record);
+      histories.set(id, { state: 'done', label, evidenceTitle, record, params, scenario, result }); renderResult(result, evidenceTitle, record, task, key); updateHistoryIndicators();
     }).catch((error) => {
       const message = error instanceof Error ? error.message : 'The AI assistant request failed.';
-      histories.set(id, { state: 'error', label: key, evidenceTitle, record, message }); setError(right, message, () => runTask(task, key, params, evidenceTitle, record, scenario));
+      histories.set(id, { state: 'error', label, evidenceTitle, record, params, scenario, message }); setError(right, message, () => runTask(task, key, params, evidenceTitle, record, scenario)); appendHistory(task, key); updateHistoryIndicators();
     }).finally(() => inFlight.delete(id));
   }
   function renderPanelHeading(title, iconName) { const heading = el('div', 'ai-assistant-panel-heading'); heading.append(icon(iconName, 'ai-assistant-panel-icon'), el('h2', 'ai-assistant-panel-title', title)); left.append(heading); }
@@ -340,32 +480,172 @@ export function mountAiAssistant(root, accessToken) {
     const departments = ['All', ...new Set(data.endpoints.map((record) => record.department).filter(Boolean))].map((value) => [value, value === 'All' ? 'All departments' : value]);
     const department = makeSelect(departments, 'Filter by department'); const health = makeSelect([['All', 'Any agent health'], ...HEALTH.slice(1).map((value) => [value, value])], 'Filter by agent health');
     addFilter('Search', search, filters); addFilter('Department', department, filters); addFilter('Agent health', health, filters); left.append(filters);
-    let selected = new Set(); const list = el('div', 'ai-assistant-record-list'); left.append(list);
-    const draw = () => { clear(list); const query = search.value.trim().toLowerCase(); const visible = data.endpoints.filter((record) => (department.value === 'All' || record.department === department.value) && (health.value === 'All' || record.agentHealth === health.value) && (!query || [record.hostname, record.id, record.department].some((value) => String(value).toLowerCase().includes(query))));
-      if (!visible.length) { list.append(el('p', 'ai-assistant-empty', data.endpoints.length ? 'No endpoints match your filters.' : 'No endpoints have been recorded.')); return; }
-      const multi = el('label', 'ai-assistant-multi-select'); const check = el('input'); check.type = 'checkbox'; check.checked = selected.size > 1 || selected.size === visible.length; check.setAttribute('aria-label', 'Select all filtered endpoints'); multi.append(check, el('span', '', `Select all filtered endpoints (${visible.length})`)); listen(check, 'change', () => { selected = new Set(check.checked ? visible.slice(0, 25).map((record) => record.id) : []); draw(); }); list.append(multi);
-      visible.forEach((record) => { const row = el('div', 'ai-assistant-endpoint-row'); const checkbox = el('input', 'ai-assistant-endpoint-check'); checkbox.type = 'checkbox'; checkbox.checked = selected.has(record.id); checkbox.setAttribute('aria-label', `Select ${record.hostname}`); listen(checkbox, 'change', () => { if (checkbox.checked) selected.add(record.id); else selected.delete(record.id); draw(); }); row.append(checkbox, selectRecordButton(record, 'endpoint-insights', list, draw)); list.append(row); });
-      const action = el('button', 'ai-assistant-submit', selected.size > 1 ? `Generate Insights for ${selected.size} endpoints` : 'Generate Insights'); action.type = 'button'; action.disabled = selected.size === 0;
-      listen(action, 'click', () => { const targets = visible.filter((record) => selected.has(record.id)).slice(0, 25); showSelected('endpoint-insights', targets[0]); runTask('endpoint-insights', targets.map((item) => item.id).sort().join(','), { endpointIds: targets.map((item) => item.id) }, 'Recorded endpoint data', targets.length === 1 ? targets[0] : { endpoints: targets }); }); list.append(action);
+    const selectionControls = el('div', 'ai-assistant-selection-controls');
+    const selectAll = el('button', 'ai-assistant-select-all', 'Select all filtered (up to 25)'); selectAll.type = 'button';
+    const clearSelection = el('button', 'ai-assistant-clear-selection', 'Clear selection'); clearSelection.type = 'button';
+    const selectionCount = el('p', 'ai-assistant-selection-count', '0 endpoints selected (maximum 25)');
+    const selectionNote = el('p', 'ai-assistant-selection-note', '');
+    const action = el('button', 'ai-assistant-submit', 'Analyse selected endpoints'); action.type = 'button'; action.disabled = true;
+    selectionControls.append(selectAll, clearSelection, selectionCount, selectionNote, action);
+    left.append(selectionControls);
+    const list = el('div', 'ai-assistant-record-list'); left.append(list);
+    const selected = new Set();
+    const draw = () => {
+      clear(list);
+      const query = search.value.trim().toLowerCase();
+      const visible = data.endpoints.filter((record) => (department.value === 'All' || record.department === department.value)
+        && (health.value === 'All' || record.agentHealth === health.value)
+        && (!query || [record.hostname, record.id, record.department].some((value) => String(value).toLowerCase().includes(query))));
+      selectionCount.textContent = `${selected.size} endpoint${selected.size === 1 ? '' : 's'} selected (maximum 25)`;
+      selectionNote.textContent = visible.length > 25 ? `Only the first 25 of ${visible.length} filtered endpoints can be selected at once.` : '';
+      selectAll.disabled = visible.length === 0;
+      action.disabled = selected.size === 0;
+      action.textContent = `Analyse selected endpoints (${selected.size})`;
+      if (!visible.length) {
+        list.append(el('p', 'ai-assistant-empty', data.endpoints.length ? 'No endpoints match your filters.' : 'No endpoints have been recorded.'));
+        return;
+      }
+      visible.forEach((record) => {
+        const row = el('div', `ai-assistant-endpoint-row${selected.has(record.id) ? ' ai-assistant-is-selected' : ''}`);
+        const checkbox = el('input', 'ai-assistant-endpoint-check'); checkbox.type = 'checkbox'; checkbox.checked = selected.has(record.id); checkbox.setAttribute('aria-label', `Select ${record.hostname}`);
+        listen(checkbox, 'change', () => {
+          if (checkbox.checked && selected.size >= 25) { selectionNote.textContent = 'A maximum of 25 endpoints can be analysed at once.'; checkbox.checked = false; return; }
+          if (checkbox.checked) selected.add(record.id); else selected.delete(record.id);
+          delete list.dataset.selected;
+          draw();
+        });
+        row.append(checkbox, selectRecordButton(record, 'endpoint-insights', list, draw, () => { selected.clear(); selected.add(record.id); }));
+        list.append(row);
+      });
     };
-    listen(search, 'input', draw); listen(department, 'change', () => { selected.clear(); draw(); }); listen(health, 'change', () => { selected.clear(); draw(); }); draw();
+    listen(selectAll, 'click', () => {
+      const query = search.value.trim().toLowerCase();
+      const visible = data.endpoints.filter((record) => (department.value === 'All' || record.department === department.value)
+        && (health.value === 'All' || record.agentHealth === health.value)
+        && (!query || [record.hostname, record.id, record.department].some((value) => String(value).toLowerCase().includes(query))));
+      selected.clear(); delete list.dataset.selected; visible.slice(0, 25).forEach((record) => selected.add(record.id)); draw();
+    });
+    listen(clearSelection, 'click', () => {
+      selected.clear(); delete list.dataset.selected; draw();
+      clearRight(); right.append(setEmpty('Select endpoints to analyse', 'Choose one endpoint or select all filtered endpoints, up to 25.', 'monitor'));
+    });
+    listen(action, 'click', () => {
+      const targets = data.endpoints.filter((record) => selected.has(record.id)).slice(0, 25);
+      if (!targets.length) return;
+      const endpointIds = targets.map((record) => record.id);
+      const key = endpointIds.slice().sort().join(',');
+      const evidence = { endpoints: targets };
+      runTask('endpoint-insights', key, { endpointIds }, 'Recorded endpoint data', evidence);
+    });
+    const resetEndpointSelection = () => { selected.clear(); delete list.dataset.selected; draw(); };
+    listen(search, 'input', resetEndpointSelection); listen(department, 'change', resetEndpointSelection); listen(health, 'change', resetEndpointSelection); draw();
     right.append(setEmpty('Select endpoints to analyse', 'Filter by department, agent health or name, then select one or more endpoints.', 'monitor'));
   }
   function renderThreatTask() {
     clearLeft(); clearRight(); renderPanelHeading('Period & scope', 'activity');
-    const form = el('div', 'ai-assistant-filter-form'); const presets = el('div', 'ai-assistant-date-presets'); const presetChoices = [['24h', 'Last 24 hours'], ['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['custom', 'Custom dates']]; let selectedPreset = '7d';
-    presetChoices.forEach(([key, label]) => { const button = el('button', 'ai-assistant-date-preset', label); button.type = 'button'; button.setAttribute('aria-pressed', String(key === selectedPreset)); listen(button, 'click', () => { selectedPreset = key; presets.querySelectorAll('button').forEach((item) => item.setAttribute('aria-pressed', String(item === button))); dates.hidden = key !== 'custom'; }); presets.append(button); });
-    const dates = el('div', 'ai-assistant-date-range'); dates.hidden = true; const from = el('input', 'ai-assistant-input'); from.type = 'date'; from.setAttribute('aria-label', 'From date'); const to = el('input', 'ai-assistant-input'); to.type = 'date'; to.setAttribute('aria-label', 'To date'); dates.append(from, to);
-    const departments = ['All', ...new Set(data.endpoints.map((record) => record.department).filter(Boolean))].map((value) => [value, value === 'All' ? 'All departments' : value]); const department = makeSelect(departments, 'Filter by department'); const endpointOptions = makeSelect([['All', 'All endpoints']], 'Filter by endpoint');
-    const updateEndpoints = () => { const prior = endpointOptions.value; endpointOptions.replaceChildren(); endpointOptions.append(Object.assign(el('option', '', department.value === 'All' ? 'All endpoints' : `All ${department.value} endpoints`), { value: 'All' })); data.endpoints.filter((record) => department.value === 'All' || record.department === department.value).forEach((record) => endpointOptions.append(Object.assign(el('option', '', record.hostname), { value: record.id }))); if ([...endpointOptions.options].some((option) => option.value === prior)) endpointOptions.value = prior; };
-    listen(department, 'change', updateEndpoints); updateEndpoints();
+    const form = el('div', 'ai-assistant-filter-form');
+    const presets = el('div', 'ai-assistant-date-presets');
+    const presetChoices = [['24h', 'Last 24 hours'], ['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['custom', 'Custom dates']];
+    let selectedPreset = '7d';
+    const today = new Date();
+    const todayValue = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const defaultFrom = new Date(today.getTime() - 6 * 86400000);
+    const from = el('input', 'ai-assistant-input'); from.type = 'date'; from.value = `${defaultFrom.getFullYear()}-${String(defaultFrom.getMonth() + 1).padStart(2, '0')}-${String(defaultFrom.getDate()).padStart(2, '0')}`; from.max = todayValue; from.setAttribute('aria-label', 'From date');
+    const to = el('input', 'ai-assistant-input'); to.type = 'date'; to.value = todayValue; to.max = todayValue; to.setAttribute('aria-label', 'To date');
+    const dates = el('div', 'ai-assistant-date-range'); dates.hidden = true; dates.append(from, to);
+    presetChoices.forEach(([key, label]) => {
+      const button = el('button', 'ai-assistant-date-preset', label); button.type = 'button'; button.setAttribute('aria-pressed', String(key === selectedPreset));
+      listen(button, 'click', () => { selectedPreset = key; presets.querySelectorAll('.ai-assistant-date-preset').forEach((item) => item.setAttribute('aria-pressed', String(item === button))); dates.hidden = key !== 'custom'; drawPreview(); });
+      presets.append(button);
+    });
+    const departments = ['All', ...new Set(data.endpoints.map((record) => record.department).filter(Boolean))].map((value) => [value, value === 'All' ? 'All departments' : value]);
+    const department = makeSelect(departments, 'Filter by department');
+    const endpointOptions = makeSelect([['All', 'All endpoints']], 'Filter by endpoint');
+    const updateEndpoints = () => {
+      const prior = endpointOptions.value;
+      endpointOptions.replaceChildren();
+      const allOption = el('option', '', department.value === 'All' ? 'All endpoints' : `All ${department.value} endpoints`); allOption.value = 'All'; endpointOptions.append(allOption);
+      data.endpoints.filter((record) => department.value === 'All' || record.department === department.value).forEach((record) => {
+        const option = el('option', '', record.hostname); option.value = record.id; endpointOptions.append(option);
+      });
+      if ([...endpointOptions.options].some((option) => option.value === prior)) endpointOptions.value = prior;
+    };
+    const action = el('button', 'ai-assistant-submit', 'Summarise Activity'); action.type = 'button';
+    const validation = el('p', 'ai-assistant-validation-error');
     addFilter('Period', presets, form); form.append(dates); addFilter('Department', department, form); addFilter('Endpoint', endpointOptions, form);
-    const action = el('button', 'ai-assistant-submit', 'Summarise Activity'); action.type = 'button'; listen(action, 'click', () => { const now = new Date(); const duration = selectedPreset === '24h' ? 1 : selectedPreset === '30d' ? 30 : 7; const start = selectedPreset === 'custom' ? new Date(`${from.value}T00:00:00`) : new Date(now.getTime() - duration * 86400000); const end = selectedPreset === 'custom' ? new Date(`${to.value}T23:59:59.999`) : now;
-      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) { setError(right, 'Choose both a start and an end date.', () => action.click()); return; } if (start > end) { setError(right, 'The start date must be on or before the end date.', () => action.click()); return; } if (end - start > 92 * 86400000) { setError(right, 'Choose a period of 92 days or less.', () => action.click()); return; }
-      const endpointIds = endpointOptions.value === 'All' ? data.endpoints.filter((record) => department.value === 'All' || record.department === department.value).map((record) => record.id) : [endpointOptions.value]; const params = { from: start.toISOString(), to: end.toISOString(), endpointIds: endpointIds.slice(0, 25) }; const key = `${params.from}|${params.to}|${params.endpointIds.join(',')}`;
-      const hostnames = new Set(data.endpoints.filter((record) => params.endpointIds.includes(record.id)).map((record) => record.hostname)); const alerts = data.alerts.filter((record) => { const timestamp = Date.parse(record.detected); return timestamp >= start.getTime() && timestamp <= end.getTime() && (!hostnames.size || hostnames.has(record.endpoint)); });
-      runTask('threat-summary', key, params, 'Recorded activity', { period: params, scope: { endpoints: [...hostnames] }, counts: { alerts: alerts.length, events: 0 }, alerts });
-    }); form.append(action); left.append(form); right.append(setEmpty('Choose a period to summarize', 'The assistant summarizes recorded alerts and events for the chosen time range and endpoint scope.', 'activity'));
+    form.append(validation, action); left.append(form);
+
+    function currentPeriod() {
+      const now = new Date();
+      if (selectedPreset !== 'custom') {
+        const days = selectedPreset === '24h' ? 1 : selectedPreset === '30d' ? 30 : 7;
+        return { start: new Date(now.getTime() - days * 86400000), end: now, error: '' };
+      }
+      if (!from.value || !to.value) return { error: 'Choose both a start and an end date.' };
+      if (from.value > todayValue || to.value > todayValue) return { error: 'Future dates are not allowed.' };
+      const start = new Date(`${from.value}T00:00:00`);
+      const end = new Date(`${to.value}T23:59:59.999`);
+      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return { error: 'Choose valid start and end dates.' };
+      if (start > end) return { error: 'The start date must be on or before the end date.' };
+      if (end.getTime() - start.getTime() > 92 * 86400000) return { error: 'Choose a period of 92 days or less.' };
+      return { start, end, error: '' };
+    }
+    function scopedEndpoints() {
+      const inDepartment = data.endpoints.filter((record) => department.value === 'All' || record.department === department.value);
+      return endpointOptions.value === 'All' ? inDepartment.slice(0, 25) : inDepartment.filter((record) => record.id === endpointOptions.value);
+    }
+    function drawPreview() {
+      const period = currentPeriod();
+      validation.textContent = period.error;
+      action.disabled = Boolean(period.error);
+      clearRight();
+      if (period.error) {
+        right.append(setEmpty('Review the selected period', period.error, 'clock'));
+        return;
+      }
+      const endpoints = scopedEndpoints();
+      const hostnames = new Set(endpoints.map((record) => record.hostname));
+      const alerts = data.alerts.filter((record) => {
+        const timestamp = Date.parse(record.detected);
+        return timestamp >= period.start.getTime() && timestamp <= period.end.getTime() && (!hostnames.size || hostnames.has(record.endpoint));
+      });
+      const preview = cardSection('ai-assistant-recorded', 'Recorded activity preview', 'activity');
+      preview.append(el('p', 'ai-assistant-preview-summary', `${alerts.length} recorded alert${alerts.length === 1 ? '' : 's'} in the selected period and scope.`));
+      preview.append(el('p', 'ai-assistant-preview-scope', `${department.value === 'All' ? 'All departments' : department.value} · ${endpointOptions.value === 'All' ? `${endpoints.length} endpoints` : endpoints[0]?.hostname || 'Selected endpoint'}`));
+      if (!alerts.length) {
+        preview.append(el('p', 'ai-assistant-muted', 'No alerts in this period and scope. Security events are checked when you run the summary.'));
+      } else {
+        const list = el('ul', 'ai-assistant-preview-alerts');
+        alerts.slice(0, 6).forEach((record) => {
+          const item = el('li', 'ai-assistant-preview-alert');
+          item.append(el('span', severityClass(record.severity), record.severity), el('span', 'ai-assistant-preview-alert-title', record.title), el('span', 'ai-assistant-preview-alert-endpoint', record.endpoint));
+          list.append(item);
+        });
+        if (alerts.length > 6) list.append(el('li', 'ai-assistant-preview-more', `+${alerts.length - 6} more`));
+        preview.append(list);
+      }
+      right.append(preview, setEmpty('Ready to summarize', 'The preview shows recorded alerts only. Recorded events are counted when you run the summary.', 'activity'));
+    }
+    listen(department, 'change', () => { updateEndpoints(); drawPreview(); });
+    listen(endpointOptions, 'change', drawPreview);
+    listen(from, 'input', drawPreview); listen(to, 'input', drawPreview);
+    listen(action, 'click', () => {
+      const period = currentPeriod();
+      if (period.error) { drawPreview(); return; }
+      const endpoints = scopedEndpoints();
+      const endpointIds = endpoints.map((record) => record.id);
+      const params = { from: period.start.toISOString(), to: period.end.toISOString(), endpointIds };
+      const key = `${params.from}|${params.to}|${params.endpointIds.join(',')}`;
+      const hostnames = new Set(endpoints.map((record) => record.hostname));
+      const alerts = data.alerts.filter((record) => {
+        const timestamp = Date.parse(record.detected);
+        return timestamp >= period.start.getTime() && timestamp <= period.end.getTime() && (!hostnames.size || hostnames.has(record.endpoint));
+      });
+      const previewRecord = { period: params, scope: { department: department.value, endpoints: [...hostnames] }, counts: { alerts: alerts.length, events: 0 }, alerts };
+      runTask('threat-summary', key, params, 'Recorded activity', previewRecord);
+    });
+    updateEndpoints();
+    drawPreview();
   }
   function renderQuarantineTask() {
     clearLeft(); clearRight(); renderPanelHeading('Quarantine records', 'archive');
@@ -374,8 +654,34 @@ export function mountAiAssistant(root, accessToken) {
     const draw = () => { clear(list); const query = search.value.trim().toLowerCase(); const visible = data.quarantine.filter((record) => (status.value === 'All' || record.status === status.value) && (!query || [record.id, record.file, record.endpoint].some((value) => String(value).toLowerCase().includes(query)))); if (!visible.length) { list.append(el('p', 'ai-assistant-empty', data.quarantine.length ? 'No records match your filters.' : 'No quarantine records.')); return; } visible.forEach((record) => list.append(selectRecordButton(record, 'quarantine-guidance', list, draw))); };
     listen(search, 'input', draw); listen(status, 'change', draw); draw(); right.append(setEmpty('Select a quarantine record', 'Choose a file or restoration request to review the recorded evidence.', 'archive'));
   }
-  function renderTask() { tabs.querySelectorAll('button').forEach((button) => button.setAttribute('aria-selected', String(button.dataset.task === activeTask))); if (activeTask === 'explain-alert') renderAlertTask(); else if (activeTask === 'endpoint-insights') renderEndpointTask(); else if (activeTask === 'threat-summary') renderThreatTask(); else renderQuarantineTask(); }
-  TASKS.forEach((task) => { const button = el('button', 'ai-assistant-tab'); button.type = 'button'; button.setAttribute('role', 'tab'); button.dataset.task = task.key; button.setAttribute('aria-selected', String(task.key === activeTask)); button.append(icon(task.icon, 'ai-assistant-tab-icon'), el('span', 'ai-assistant-tab-copy')); button.querySelector('.ai-assistant-tab-copy').append(el('strong', '', task.title), el('small', '', task.description)); listen(button, 'click', () => { activeTask = task.key; renderTask(); }); tabs.append(button); });
+  function renderTask() {
+    right.setAttribute('aria-labelledby', `ai-assistant-tab-${activeTask}`);
+    tabs.querySelectorAll('.ai-assistant-tab').forEach((button) => {
+      const active = button.dataset.task === activeTask;
+      button.setAttribute('aria-selected', String(active)); button.tabIndex = active ? 0 : -1;
+    });
+    if (activeTask === 'explain-alert') renderAlertTask();
+    else if (activeTask === 'endpoint-insights') renderEndpointTask();
+    else if (activeTask === 'threat-summary') renderThreatTask();
+    else renderQuarantineTask();
+  }
+  TASKS.forEach((task, index) => {
+    const button = el('button', 'ai-assistant-tab'); button.type = 'button'; button.id = `ai-assistant-tab-${task.key}`;
+    button.setAttribute('role', 'tab'); button.setAttribute('aria-controls', 'ai-assistant-tabpanel'); button.dataset.task = task.key;
+    button.setAttribute('aria-selected', String(task.key === activeTask)); button.tabIndex = task.key === activeTask ? 0 : -1;
+    button.append(icon(task.icon, 'ai-assistant-tab-icon'), el('span', 'ai-assistant-tab-copy'));
+    button.querySelector('.ai-assistant-tab-copy').append(el('strong', 'ai-assistant-tab-title', task.title), el('small', 'ai-assistant-tab-description', task.description));
+    listen(button, 'click', () => { activeTask = task.key; renderTask(); });
+    listen(button, 'keydown', (event) => {
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+      event.preventDefault();
+      const next = (index + (event.key === 'ArrowRight' ? 1 : TASKS.length - 1)) % TASKS.length;
+      activeTask = TASKS[next].key;
+      renderTask();
+      document.getElementById(`ai-assistant-tab-${activeTask}`)?.focus();
+    });
+    tabs.append(button);
+  });
   async function loadData() { if (MOCK_MODE) { data = { alerts: MOCK_DATA.alerts, endpoints: MOCK_DATA.endpoints, quarantine: MOCK_DATA.quarantine }; renderTask(); return; } setLoading(left, 'Loading security records…'); try { const result = await api.data(); data = { alerts: Array.isArray(result.alerts) ? result.alerts : [], endpoints: Array.isArray(result.endpoints) ? result.endpoints : [], quarantine: Array.isArray(result.quarantine) ? result.quarantine : [] }; renderTask(); } catch (error) { setError(right, error instanceof Error ? error.message : 'Could not load assistant records.', () => loadData()); } }
   void loadData();
   return () => { controller.abort(); handlers.forEach((remove) => remove()); clear(root); root.className = ''; };
